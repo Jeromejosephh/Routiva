@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 
 import { Analytics } from "@vercel/analytics/react";
 import "./globals.css";
+import SiteCredit from "@/components/SiteCredit";
 
 export const metadata: Metadata = {
   title: {
@@ -63,6 +64,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en" suppressHydrationWarning>
       <body className="relative min-h-screen bg-linear-to-br from-blue-50 via-white to-blue-100 dark:from-gray-900 dark:via-gray-800 dark:to-gray-900">
         {children}
+        <SiteCredit />
         <Analytics />
       </body>
     </html>
