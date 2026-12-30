@@ -14,10 +14,10 @@ export default function DataManagementSection() {
   const [isPending, startTransition] = useTransition();
   const router = useRouter();
 
-  const handleExportData = async () => {
+  const handleExportData = async (path: string) => {
     startTransition(async () => {
       try {
-        const response = await fetch('/api/user/export');
+        const response = await fetch(path);
         
         if (!response.ok) {
           throw new Error('Export failed');
@@ -86,17 +86,26 @@ export default function DataManagementSection() {
         <div>
           <h3 className="font-medium mb-2">Export Data</h3>
           <p className="text-sm text-white/70 mb-3">
-            Download all your habit data, logs, groups, and statistics as a JSON file.
+            Your workouts as a spreadsheet, or everything in one JSON file.
           </p>
-          <button 
-            onClick={handleExportData}
+          <div className="flex flex-wrap gap-2">
+          <button
+            onClick={() => handleExportData('/api/user/export/workouts')}
             disabled={isPending}
             className={`${themeClasses.button} text-white px-4 py-2 rounded transition-all duration-150 transform hover:scale-[1.02] active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2`}
           >
             <Download size={16} />
-            {isPending ? 'Exporting...' : 'Export Data'}
+            {isPending ? 'Exporting...' : 'Workouts (CSV)'}
           </button>
-          <p className="text-xs text-white/60 mt-1">Includes habits, logs, groups, and statistics</p>
+          <button
+            onClick={() => handleExportData('/api/user/export')}
+            disabled={isPending}
+            className="border px-4 py-2 rounded hover:bg-gray-700 disabled:opacity-50 flex items-center gap-2"
+          >
+            <Download size={16} aria-hidden />
+            Everything (JSON)
+          </button>
+          </div>
         </div>
 
         <div className="border-t pt-4">
@@ -119,7 +128,7 @@ export default function DataManagementSection() {
           ) : (
             <div className="space-y-3 p-4 border border-red-300 rounded bg-gray-900 dark:bg-gray-800">
               <p className="text-sm text-white font-medium">
-                Are you absolutely sure? This will permanently delete your account, all habits, logs, and groups.
+                Are you absolutely sure? This will permanently delete your account, your routines and every workout.
               </p>
               <p className="text-sm text-white">
                 Type <strong>DELETE</strong> to confirm:

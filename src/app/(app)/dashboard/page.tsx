@@ -3,15 +3,14 @@ import TimezoneSync from "@/components/TimezoneSync";
 import WorkoutScreen from "@/components/WorkoutScreen";
 import { requireUser } from "@/lib/auth-helpers";
 import { prisma } from "@/lib/db";
-import { STARTER_EXERCISES } from "@/lib/exercises";
 import { isValidTimeZone, toLocalDate } from "@/lib/local-date";
 import {
   buildWorkout,
   latestSets,
   pickDay,
-  type PastWorkout,
   type PlannedDay,
 } from "@/lib/workout";
+import { findExerciseOptions, findWorkouts } from "@/lib/workout-queries";
 
 export const metadata: Metadata = {
   title: "Today",
@@ -30,7 +29,7 @@ export default async function TodayPage() {
   const now = new Date();
   const today = toLocalDate(now, timezone);
 
-  const [routine, sessions, exercises] = await Promise.all([
+  const [routine, workouts, exercises] = await Promise.all([
     prisma.split.findFirst({
       where: { userId: user.id, isActive: true },
       orderBy: { updatedAt: "desc" },
@@ -46,22 +45,8 @@ export default async function TodayPage() {
         },
       },
     }),
-    prisma.workoutSession.findMany({
-      where: { userId: user.id },
-      orderBy: [{ localDate: "desc" }, { startedAt: "desc" }],
-      take: RECENT_WORKOUTS,
-      include: {
-        logs: {
-          orderBy: { order: "asc" },
-          include: { exercise: { select: { name: true } } },
-        },
-      },
-    }),
-    prisma.exercise.findMany({
-      where: { userId: user.id },
-      select: { name: true, isBodyweight: true, weightStepKg: true, isArchived: true },
-      orderBy: { name: "asc" },
-    }),
+    findWorkouts({ userId: user.id }, RECENT_WORKOUTS),
+    findExerciseOptions(user.id),
   ]);
 
   const days: PlannedDay[] = (routine?.days ?? []).map((day) => ({
@@ -75,40 +60,11 @@ export default async function TodayPage() {
       targetSets: e.targetSets,
     })),
   }));
-  const workouts: PastWorkout[] = sessions.map((session) => ({
-    id: session.id,
-    splitDayId: session.splitDayId,
-    dayName: session.dayName,
-    localDate: session.localDate,
-    note: session.note,
-    startedAt: session.startedAt,
-    finished: session.finishedAt !== null,
-    lines: session.logs.map((log) => ({
-      name: log.exercise.name,
-      weightKg: Number(log.weightKg),
-      sets: log.sets,
-      reps: log.reps,
-      done: log.done,
-    })),
-  }));
 
   const { dayId, isRestDay } = pickDay(days, workouts, today, now);
   const views = [...days, null].map((day) =>
     buildWorkout(day, workouts, today, now, crypto.randomUUID())
   );
-
-  const own = new Set(exercises.map((e) => e.name.toLowerCase()));
-  const starters = STARTER_EXERCISES.filter((e) => !own.has(e.name.toLowerCase()));
-  const exerciseInfo = Object.fromEntries([
-    ...starters.map((e) => [
-      e.name.toLowerCase(),
-      { isBodyweight: e.isBodyweight ?? false, stepKg: 2.5 },
-    ]),
-    ...exercises.map((e) => [
-      e.name.toLowerCase(),
-      { isBodyweight: e.isBodyweight, stepKg: Number(e.weightStepKg) },
-    ]),
-  ]);
 
   return (
     <div className="max-w-xl mx-auto">
@@ -121,11 +77,8 @@ export default async function TodayPage() {
         isRestDay={isRestDay}
         initialTab={dayId}
         views={views}
-        exerciseNames={[
-          ...exercises.filter((e) => !e.isArchived).map((e) => e.name),
-          ...starters.map((e) => e.name),
-        ]}
-        exerciseInfo={exerciseInfo}
+        exerciseNames={exercises.names}
+        exerciseInfo={exercises.info}
         latest={latestSets(workouts)}
       />
     </div>

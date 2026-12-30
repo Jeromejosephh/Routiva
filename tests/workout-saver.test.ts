@@ -83,3 +83,22 @@ it("doesn't repeat a save that can never work, but keeps the copy", async () => 
   expect(drafts.size).toBe(1);
   expect(saver.getStatus()).toMatchObject({ state: "error", conflictId: "a" });
 });
+
+it("lets go of a deleted workout, waiting for a save already on its way", async () => {
+  let finish: (result: SaveResult) => void = () => {};
+  send.mockImplementationOnce(() => new Promise((done) => (finish = done)));
+  const saver = make();
+  saver.save(workout("a", "1"));
+  await vi.advanceTimersByTimeAsync(1000);
+  saver.save(workout("a", "2"));
+
+  let discarded = false;
+  const done = saver.discard("a").then(() => (discarded = true));
+  await vi.advanceTimersByTimeAsync(100);
+  expect(discarded).toBe(false);
+  finish({});
+  await done;
+  await vi.advanceTimersByTimeAsync(20000);
+  expect(sentNotes()).toEqual(["1"]);
+  expect(drafts.size).toBe(0);
+});

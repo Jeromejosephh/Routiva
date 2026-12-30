@@ -62,6 +62,8 @@ export const viewport: Viewport = {
   themeColor: "#000515",
   width: "device-width",
   initialScale: 1,
+  //lets the bottom tabs sit clear of the iPhone home bar
+  viewportFit: "cover",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

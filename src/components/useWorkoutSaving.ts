@@ -21,6 +21,8 @@ function saverFor(userId: string) {
   return saver;
 }
 
+export const discardWorkout = (userId: string, id: string) => saverFor(userId).discard(id);
+
 const IDLE: SaveStatus = { state: "idle" };
 
 export function useWorkoutSaving(userId: string) {

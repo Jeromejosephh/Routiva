@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { requireUserApi } from "@/lib/auth-helpers";
 import { prisma } from "@/lib/db";
 import { logger } from "@/lib/logger";
+import { findWorkouts } from "@/lib/workout-queries";
 
 export async function GET() {
   try {
@@ -18,6 +19,7 @@ export async function GET() {
         timezone: true,
         theme: true,
         primaryColor: true,
+        weightUnit: true,
         reminderDailyEnabled: true,
         reminderDailyTime: true,
         summaryWeeklyEnabled: true,
@@ -49,6 +51,30 @@ export async function GET() {
       }
     });
 
+    const [routines, workouts] = await Promise.all([
+      prisma.split.findMany({
+        where: { userId: user.id },
+        select: {
+          name: true,
+          isActive: true,
+          days: {
+            orderBy: { order: 'asc' },
+            select: {
+              name: true,
+              weekdays: true,
+              targetReps: true,
+              note: true,
+              exercises: {
+                orderBy: { order: 'asc' },
+                select: { targetSets: true, exercise: { select: { name: true } } },
+              },
+            },
+          },
+        },
+      }),
+      findWorkouts({ userId: user.id }),
+    ]);
+
     const totalLogs = await prisma.habitLog.count({
       where: { habit: { userId: user.id } }
     });
@@ -63,13 +89,15 @@ export async function GET() {
     const exportData = {
       exportInfo: {
         exportedAt: new Date().toISOString(),
-        exportVersion: "1.0.0",
+        exportVersion: "2.0.0",
         totalHabits: habits.length,
         totalLogs,
         completedLogs,
         completionRate: totalLogs > 0 ? (completedLogs / totalLogs) * 100 : 0
       },
       user: userData,
+      routines,
+      workouts, //weights are in kg
       habits: habits.map(habit => ({
         id: habit.id,
         name: habit.name,

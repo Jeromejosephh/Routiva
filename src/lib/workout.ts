@@ -5,6 +5,9 @@ import { exerciseName } from "@/lib/routine";
 export type WeightUnit = "kg" | "lb";
 export type WorkoutSet = { weightKg: number; sets: number; reps: number };
 
+//how much one tap of + adds. Pounds use double, which matches real plates
+export const WEIGHT_STEPS = [1, 1.25, 2.5, 5] as const;
+
 const KG_PER_LB = 0.45359237;
 const RESUME_WITHIN_MS = 6 * 60 * 60 * 1000;
 
@@ -72,6 +75,12 @@ export function fromKg(kg: number, unit: WeightUnit): number {
 
 export function stepFor(stepKg: number, unit: WeightUnit): number {
   return unit === "lb" ? stepKg * 2 : stepKg;
+}
+
+export function formatWeight(weightKg: number, isBodyweight: boolean, unit: WeightUnit): string {
+  const weight = fromKg(weightKg, unit);
+  if (!isBodyweight) return `${weight}${unit}`;
+  return weight === 0 ? "BW" : `+${weight}${unit}`;
 }
 
 const anyDone = (workout: PastWorkout) => workout.lines.some((line) => line.done);

@@ -9,9 +9,10 @@ import { saveRoutine } from "@/app/(app)/routine/actions";
 import InstallApp from "@/components/InstallApp";
 import ExercisePicker from "@/components/ExercisePicker";
 import { useThemeClasses } from "@/components/ThemeProvider";
-import { BUTTON, CARD, FIELD } from "@/components/styles";
+import { ACTION_BAR, BUTTON, CARD, FIELD } from "@/components/styles";
 import { useWorkoutSaving } from "@/components/useWorkoutSaving";
 import {
+  formatWeight,
   fromKg,
   isReadyForMore,
   stepFor,
@@ -37,6 +38,7 @@ function splice<T>(list: T[], start: number, remove: number, ...add: T[]): T[] {
 type ExerciseInfo = { isBodyweight: boolean; stepKg: number };
 
 export default function WorkoutScreen({
+  isPast = false,
   userId,
   unit,
   hasRoutine,
@@ -47,6 +49,7 @@ export default function WorkoutScreen({
   exerciseInfo,
   latest,
 }: {
+  isPast?: boolean; //opened from History to fix something
   userId: string;
   unit: WeightUnit;
   hasRoutine: boolean;
@@ -76,12 +79,14 @@ export default function WorkoutScreen({
     setWorkouts((current) =>
       current.map((view) => {
         const draft = drafts.find(
-          (d) => tabKey(d) === tabKey(view) && d.localDate === view.localDate
+          (d) =>
+            d.id === view.id ||
+            (!isPast && tabKey(d) === tabKey(view) && d.localDate === view.localDate)
         );
         return draft ? { ...view, ...draft } : view;
       })
     );
-  }, [userId]);
+  }, [userId, isPast]);
 
   useEffect(() => {
     //a phone left open overnight needs the new day
@@ -121,11 +126,8 @@ export default function WorkoutScreen({
     setSwapping(false);
   }
 
-  function weightText(line: WorkoutLine) {
-    const weight = fromKg(line.weightKg, unit);
-    if (!infoFor(line.name).isBodyweight) return `${weight}${unit}`;
-    return weight === 0 ? "BW" : `+${weight}${unit}`;
-  }
+  const weightText = (line: WorkoutLine) =>
+    formatWeight(line.weightKg, infoFor(line.name).isBodyweight, unit);
 
   async function makeRoutine() {
     setSavingRoutine(true);
@@ -325,7 +327,7 @@ export default function WorkoutScreen({
                           openLine(null);
                         }}
                       >
-                        <Trash2 size={16} aria-hidden /> Skip today
+                        <Trash2 size={16} aria-hidden /> {isPast ? "Remove" : "Skip today"}
                       </button>
                     </div>
                     {swapping && (
@@ -375,7 +377,7 @@ export default function WorkoutScreen({
         </div>
       </section>
 
-      {workout.finished && (
+      {workout.finished && !isPast && (
         <section className={`${CARD} space-y-2`}>
           <h2 className="font-semibold">Workout finished</h2>
           <p className="text-sm">
@@ -389,9 +391,9 @@ export default function WorkoutScreen({
         </section>
       )}
 
-      {workout.finished && <InstallApp suggestion />}
+      {workout.finished && !isPast && <InstallApp suggestion />}
 
-      {!hasRoutine && (
+      {!hasRoutine && !isPast && (
         <section className={`${CARD} space-y-3`}>
           <p className="text-sm">
             {doneCount > 0
@@ -414,7 +416,7 @@ export default function WorkoutScreen({
       )}
 
       {lines.length > 0 && (
-        <div className="sticky bottom-0 -mx-4 px-4 py-3 bg-gray-900 border-t border-gray-700 flex items-center gap-3">
+        <div className={`${ACTION_BAR} flex items-center gap-3`}>
           <div className="flex-1 min-w-0 text-sm">
             <p>
               {doneCount} of {lines.length} done
@@ -437,7 +439,8 @@ export default function WorkoutScreen({
               Load that one
             </button>
           ) : (
-            !workout.finished && (
+            !workout.finished &&
+            !isPast && (
               <button
                 type="button"
                 disabled={doneCount === 0}

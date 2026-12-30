@@ -6,7 +6,7 @@ import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Minus, Plus, Trash2 } from "
 import { saveRoutine } from "@/app/(app)/routine/actions";
 import ExercisePicker from "@/components/ExercisePicker";
 import { useThemeClasses } from "@/components/ThemeProvider";
-import { BUTTON, CARD, FIELD } from "@/components/styles";
+import { ACTION_BAR, BUTTON, CARD, FIELD } from "@/components/styles";
 import {
   emptyDay,
   routineFromTemplate,
@@ -169,7 +169,7 @@ export default function RoutineEditor({
         />
       )}
 
-      <div className="sticky bottom-0 -mx-4 px-4 py-3 bg-gray-900 border-t border-gray-700 space-y-2">
+      <div className={`${ACTION_BAR} space-y-2`}>
         <p role="alert" className="text-sm text-red-300! empty:hidden">
           {error}
         </p>

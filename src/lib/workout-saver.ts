@@ -24,7 +24,7 @@ export function createSaver(
   const pending = new Map<string, Workout>();
   const listeners = new Set<() => void>();
   let status: SaveStatus = { state: "idle" };
-  let busy = false;
+  let running: Promise<void> | null = null;
   let timer: ReturnType<typeof setTimeout> | undefined;
 
   function setStatus(next: SaveStatus) {
@@ -34,8 +34,12 @@ export function createSaver(
 
   async function flush() {
     clearTimeout(timer);
-    if (busy || pending.size === 0) return;
-    busy = true;
+    if (running || pending.size === 0) return;
+    running = sendPending();
+    await running;
+  }
+
+  async function sendPending() {
     setStatus({ state: "saving" });
 
     const batch = [...pending];
@@ -61,7 +65,7 @@ export function createSaver(
       }
     }
 
-    busy = false;
+    running = null;
     const sent = new Map(batch);
     const changed = [...pending].some(([id, workout]) => sent.get(id) !== workout);
     setStatus(failure ?? { state: changed ? "saving" : "saved" });
@@ -77,6 +81,12 @@ export function createSaver(
       drafts.put(workout);
       clearTimeout(timer);
       timer = setTimeout(flush, SAVE_DELAY);
+    },
+    //for a workout about to be deleted: a late save would bring it back
+    async discard(id: string) {
+      pending.delete(id);
+      drafts.drop(id);
+      await running;
     },
     //picks up anything an earlier visit couldn't save
     start() {
