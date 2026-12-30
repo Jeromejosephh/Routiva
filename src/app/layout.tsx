@@ -10,7 +10,7 @@ const geist = Geist({ subsets: ["latin"], variable: "--font-geist-sans" });
 
 export const metadata: Metadata = {
   title: {
-    default: 'Routiva | Transform Your Routine',
+    default: 'Routiva | Free Gym Workout Tracker',
     template: 'Routiva | %s'
   },
   description:
@@ -31,16 +31,16 @@ export const metadata: Metadata = {
     type: 'website',
     locale: 'en_US',
     url: 'https://routiva.app',
-    title: 'Routiva | Transform Your Routine',
+    title: 'Routiva | Free Gym Workout Tracker',
     description:
       'Log your gym workouts in a few taps. Your last weights are already filled in, and you can see when to add more. Free, no ads.',
     siteName: 'Routiva',
     images: [
         {
-          url: '/RoutivabannerOG.jpg',
+          url: '/og-gym-tracker.jpg',
           width: 1200,
           height: 630,
-          alt: 'Routiva - Gym Routine Tracker',
+          alt: 'Routiva, a free gym tracker, showing a workout on a phone',
           type: 'image/jpeg',
         }
     ],

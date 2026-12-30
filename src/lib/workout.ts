@@ -1,9 +1,10 @@
 import { z } from "zod";
 import { toLocalDate } from "@/lib/local-date";
-import { exerciseName } from "@/lib/routine";
+import { exerciseName, type RoutineExercise } from "@/lib/routine";
 
 export type WeightUnit = "kg" | "lb";
 export type WorkoutSet = { weightKg: number; sets: number; reps: number };
+export type OneSet = { weightKg: number; reps: number };
 
 //how much one tap of + adds. Pounds use double, which matches real plates
 export const WEIGHT_STEPS = [1, 1.25, 2.5, 5] as const;
@@ -19,6 +20,18 @@ const lineSchema = z.object({
   done: z.boolean(),
 });
 
+//what the routine asked for, kept with the workout so a later edit to the routine can be spotted
+export const planSchema = z
+  .array(
+    z.object({
+      name: z.string().max(60),
+      sets: z.number().int().min(1).max(50),
+      reps: z.number().int().min(1).max(999),
+    })
+  )
+  .max(30);
+export type PlanItem = z.infer<typeof planSchema>[number];
+
 export const workoutSchema = z.object({
   id: z.string().min(1).max(40),
   splitDayId: z.string().min(1).max(40).nullable(),
@@ -26,6 +39,10 @@ export const workoutSchema = z.object({
   localDate: z.string().refine(isRealDate, "Unknown date"),
   note: z.string().trim().max(1000, "Notes can be up to 1000 characters"),
   finished: z.boolean(),
+  //when it really happened, which can be well before it saves
+  startedAt: z.iso.datetime().optional(),
+  finishedAt: z.iso.datetime().optional(),
+  plan: planSchema.nullable().default(null),
   lines: z.array(lineSchema).max(100, "A workout can have up to 100 lines"),
 });
 
@@ -36,22 +53,25 @@ export type PlannedDay = {
   id: string;
   name: string;
   weekdays: number[];
-  targetReps: number | null;
   note: string | null;
-  exercises: { name: string; targetSets: number }[];
+  exercises: RoutineExercise[];
 };
 
-export type PastWorkout = Omit<Workout, "note"> & {
+export type PastWorkout = Omit<Workout, "note" | "startedAt" | "finishedAt"> & {
   note: string | null;
   startedAt: Date;
+  finishedAt: Date | null;
 };
+
+export type RepRange = Pick<RoutineExercise, "repMin" | "repMax">;
 
 //a workout ready to show, with what was done last time on the same day
 export type WorkoutView = Workout & {
   lastDate: string | null;
   planNote: string | null;
-  targetReps: number | null;
+  goals: Record<string, RepRange>;
   previous: Record<string, WorkoutSet[]>;
+  fresh: WorkoutLine[]; //the whole day as it would start now
 };
 
 function isRealDate(value: string): boolean {
@@ -81,6 +101,145 @@ export function formatWeight(weightKg: number, isBodyweight: boolean, unit: Weig
   const weight = fromKg(weightKg, unit);
   if (!isBodyweight) return `${weight}${unit}`;
   return weight === 0 ? "BW" : `+${weight}${unit}`;
+}
+
+//one exercise as it's shown: every set on its own
+export type Entry = { name: string; done: boolean; sets: OneSet[] };
+
+export const eachSet = (lines: WorkoutSet[]): OneSet[] =>
+  lines.flatMap(({ weightKg, reps, sets }) => Array.from({ length: sets }, () => ({ weightKg, reps })));
+
+//saved lines group equal sets, so 8, 8, 6 is two lines but one exercise
+export function toEntries(lines: WorkoutLine[]): Entry[] {
+  const entries: Entry[] = [];
+  for (const line of lines) {
+    const last = entries.at(-1);
+    if (last && sameName(last.name, line.name) && last.done === line.done) {
+      last.sets.push(...eachSet([line]));
+    } else {
+      entries.push({ name: line.name, done: line.done, sets: eachSet([line]) });
+    }
+  }
+  return entries;
+}
+
+export function toLines(entries: Entry[]): WorkoutLine[] {
+  return entries.flatMap(({ name, done, sets }) => {
+    const lines: WorkoutLine[] = [];
+    for (const { weightKg, reps } of sets) {
+      const last = lines.at(-1);
+      if (last && last.weightKg === weightKg && last.reps === reps) last.sets++;
+      else lines.push({ name, weightKg, sets: 1, reps, done });
+    }
+    return lines;
+  });
+}
+
+//adds copies of the last set, or drops sets off the end
+export function resize(sets: OneSet[], count: number): OneSet[] {
+  return Array.from({ length: count }, (_, i) => sets[i] ?? sets[sets.length - 1]);
+}
+
+//"50kg" and "3×8", or "8, 8, 6" when the sets differed
+export function describeSets(sets: OneSet[], isBodyweight: boolean, unit: WeightUnit) {
+  const range = (values: number[]) => [Math.min(...values), Math.max(...values)];
+  const [light, heavy] = range(sets.map((s) => s.weightKg));
+  const [low, high] = range(sets.map((s) => s.reps));
+  const top = formatWeight(heavy, isBodyweight, unit);
+
+  let weight = top;
+  if (light !== heavy) {
+    weight = isBodyweight
+      ? `${formatWeight(light, true, unit)} to ${top}`
+      : `${fromKg(light, unit)}–${top}`;
+  }
+  let reps = `${sets.length}×${low}`;
+  if (low !== high) {
+    //a long list wouldn't fit on a phone
+    reps = sets.length > 5 ? `${reps}–${high}` : sets.map((s) => s.reps).join(", ");
+  }
+  return { weight, reps };
+}
+
+const sameName = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
+const find = <T extends { name: string }>(list: T[] | null | undefined, name: string) =>
+  list?.find((item) => sameName(item.name, name));
+
+//numbers still to do follow the routine when it asks for something different
+function follow(lines: WorkoutLine[], was: PlanItem | undefined, now: PlanItem): WorkoutLine[] {
+  if (!was || (was.sets === now.sets && was.reps === now.reps)) return lines;
+  const sets = eachSet(lines);
+  return toLines([
+    {
+      name: lines[0].name,
+      done: false,
+      sets: resize(sets, was.sets === now.sets ? sets.length : now.sets).map((set) =>
+        set.reps === was.reps ? { ...set, reps: now.reps } : set
+      ),
+    },
+  ]);
+}
+
+//brings a workout that's still going up to date with the routine.
+//Anything done, skipped or added today stays that way
+export function applyRoutine(
+  workout: Pick<Workout, "lines" | "plan">,
+  routine: { plan: PlanItem[]; fresh: WorkoutLine[] }
+): WorkoutLine[] {
+  const { plan: before } = workout;
+  const { plan: after, fresh } = routine;
+  if (JSON.stringify(before) === JSON.stringify(after)) return workout.lines;
+
+  const groups: WorkoutLine[][] = [];
+  for (const line of workout.lines) {
+    const group = groups.find(([first]) => sameName(first.name, line.name));
+    if (group) group.push(line);
+    else groups.push([line]);
+  }
+
+  const kept = groups
+    .filter(
+      (group) =>
+        find(after, group[0].name) ||
+        !find(before, group[0].name) ||
+        group.some((line) => line.done)
+    )
+    .map((group) => {
+      const now = find(after, group[0].name);
+      if (!now || group.some((line) => line.done)) return group;
+      return follow(group, find(before, now.name), now);
+    });
+
+  //the routine's exercises swap places among themselves, so extras stay put
+  const inPlan = after.flatMap(({ name }) => kept.filter(([line]) => sameName(line.name, name)));
+  const ordered = kept.map((group) => (inPlan.includes(group) ? inPlan : null));
+  let next = 0;
+  const result = ordered.map((list, i) => (list ? list[next++] : kept[i]));
+
+  after.forEach(({ name }, index) => {
+    //in the old plan but not here means it was skipped today
+    if (find(before, name) || result.some(([line]) => sameName(line.name, name))) return;
+    const above = after
+      .slice(0, index)
+      .map((item) => result.findIndex(([line]) => sameName(line.name, item.name)));
+    result.splice(
+      Math.max(-1, ...above) + 1,
+      0,
+      fresh.filter((line) => sameName(line.name, name))
+    );
+  });
+  return result.flat();
+}
+
+//changes this device hasn't saved yet, on top of the stored copy
+export function withDraft(view: WorkoutView, draft: Workout): WorkoutView {
+  const merged = { ...view, ...draft };
+  if (draft.finished || view.finished || !view.plan) return merged;
+  return {
+    ...merged,
+    lines: applyRoutine(draft, { plan: view.plan, fresh: view.fresh }),
+    plan: view.plan,
+  };
 }
 
 const anyDone = (workout: PastWorkout) => workout.lines.some((line) => line.done);
@@ -139,17 +298,34 @@ export function buildWorkout(
   const earlier = day ? same.filter((w) => w !== saved && anyDone(w)) : [];
 
   const previous: WorkoutView["previous"] = {};
+  const askedFor: Record<string, PlanItem | undefined> = {};
   for (const workout of earlier) {
-    for (const [key, sets] of Object.entries(doneSets(workout))) previous[key] ??= sets;
+    for (const [key, sets] of Object.entries(doneSets(workout))) {
+      if (previous[key]) continue;
+      previous[key] = sets;
+      askedFor[key] = find(workout.plan, key);
+    }
   }
 
-  const planned = (day?.exercises ?? []).flatMap(({ name, targetSets }) =>
-    (
-      previous[name.toLowerCase()] ?? [
-        { weightKg: 0, sets: targetSets, reps: day?.targetReps ?? 8 },
-      ]
-    ).map((set) => ({ name, ...set, done: false }))
-  );
+  const exercises = day?.exercises ?? [];
+  const plan = exercises.map(({ name, targetSets, repMin }) => ({
+    name,
+    sets: targetSets,
+    reps: repMin ?? 8,
+  }));
+  const fresh = plan.flatMap((item) => {
+    const { name, sets, reps } = item;
+    const last = previous[name.toLowerCase()];
+    if (!last) return [{ name, weightKg: 0, sets, reps, done: false }];
+    return follow(
+      last.map((set) => ({ name, ...set, done: false })),
+      askedFor[name.toLowerCase()],
+      item
+    );
+  });
+
+  let lines = fresh;
+  if (saved) lines = day && !saved.finished ? applyRoutine(saved, { plan, fresh }) : saved.lines;
 
   return {
     id: saved?.id ?? newId,
@@ -158,11 +334,17 @@ export function buildWorkout(
     localDate: saved?.localDate ?? today,
     note: saved?.note ?? "",
     finished: saved?.finished ?? false,
-    lines: saved?.lines ?? planned,
+    startedAt: saved?.startedAt.toISOString(),
+    finishedAt: saved?.finishedAt?.toISOString(),
+    plan: saved?.finished ? saved.plan : day && plan,
+    lines,
     lastDate: earlier[0]?.localDate ?? null,
     planNote: day?.note ?? null,
-    targetReps: day?.targetReps ?? null,
+    goals: Object.fromEntries(
+      exercises.map(({ name, repMin, repMax }) => [name.toLowerCase(), { repMin, repMax }])
+    ),
     previous,
+    fresh,
   };
 }
 
@@ -183,12 +365,14 @@ export function latestSets(workouts: PastWorkout[]): Record<string, WorkoutSet[]
   return latest;
 }
 
+//every set reached the top of its rep range last time, so it's time for more weight
 export function isReadyForMore(
   previous: WorkoutSet[] | undefined,
-  targetReps: number | null,
-  currentKg: number
+  repMax: number | null | undefined,
+  currentKg: number,
+  isBodyweight: boolean
 ): boolean {
-  if (!previous?.length || targetReps === null) return false;
+  if (!previous?.length || !repMax || isBodyweight) return false;
   const heaviest = Math.max(...previous.map((set) => set.weightKg));
-  return previous.every((set) => set.reps >= targetReps) && currentKg <= heaviest;
+  return heaviest > 0 && currentKg <= heaviest && previous.every((set) => set.reps >= repMax);
 }

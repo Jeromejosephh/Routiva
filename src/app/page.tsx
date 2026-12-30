@@ -8,19 +8,19 @@ const STEPS = [
   {
     title: "Pick a routine",
     text: "Choose a ready-made one or build your own.",
-    image: "/screens/routine.jpg",
+    image: "/screens/routine-2.jpg",
     alt: "A routine with its days and exercises",
   },
   {
     title: "Tap what you did",
     text: "Your last weights, sets and reps are already there.",
-    image: "/screens/log.jpg",
+    image: "/screens/log-2.jpg",
     alt: "Changing the weight, sets and reps of an exercise",
   },
   {
     title: "Lift more",
     text: "See your progress and when it's time to add weight.",
-    image: "/screens/progress.jpg",
+    image: "/screens/progress-2.jpg",
     alt: "A chart of squat weights going up over eight weeks",
   },
 ];
@@ -81,7 +81,7 @@ export default function Home() {
 
           <div className="animate-lift relative h-[28rem] overflow-hidden rounded-[2rem] bg-brand md:h-[36rem]">
             <Phone
-              src="/screens/today.jpg"
+              src="/screens/today-2.jpg"
               alt="Today's workout, with two exercises ticked off"
               priority
               className="absolute left-1/2 top-10 w-[270px] -translate-x-1/2 md:top-14 md:w-[320px]"

@@ -11,6 +11,26 @@ export const exerciseName = text.pipe(
     .max(60, "Exercise names can be up to 60 characters")
 );
 
+const reps = z.number().int().min(1, "Reps start at 1").max(100, "Reps can be up to 100").nullable();
+
+const exerciseSchema = z
+  .object({
+    name: exerciseName,
+    targetSets: z.number().int().min(1).max(20),
+    repMin: reps,
+    repMax: reps,
+  })
+  .superRefine(({ name, repMin, repMax }, ctx) => {
+    if ((repMin === null) !== (repMax === null)) {
+      ctx.addIssue({ code: "custom", message: `${name} needs both a lowest and a highest reps` });
+    } else if (repMin !== null && repMax !== null && repMin > repMax) {
+      ctx.addIssue({
+        code: "custom",
+        message: `${name}'s lowest reps can't be above its highest`,
+      });
+    }
+  });
+
 const daySchema = z
   .object({
     id,
@@ -18,20 +38,9 @@ const daySchema = z
       z.string().min(1, "Give every day a name").max(30, "Day names can be up to 30 characters")
     ),
     weekdays: z.array(z.number().int().min(0).max(6)).max(7),
-    targetReps: z
-      .number("Rep targets must be a number")
-      .int("Rep targets must be a whole number")
-      .min(1, "Rep targets start at 1")
-      .max(100, "Rep targets can be up to 100")
-      .nullable(),
     note: z.string().trim().max(200, "Notes can be up to 200 characters"),
     exercises: z
-      .array(
-        z.object({
-          name: exerciseName,
-          targetSets: z.number().int().min(1).max(20),
-        })
-      )
+      .array(exerciseSchema)
       .max(30, "A day can have up to 30 exercises"),
   })
   .superRefine((day, ctx) => {
@@ -58,9 +67,27 @@ export const routineSchema = z.object({
 
 export type Routine = z.infer<typeof routineSchema>;
 export type RoutineDay = Routine["days"][number];
+export type RoutineExercise = RoutineDay["exercises"][number];
+
+export const DEFAULT_REPS = { repMin: 6, repMax: 8 };
+
+export function repsText(repMin: number | null, repMax: number | null): string {
+  if (repMin === null || repMax === null) return "";
+  return repMin === repMax ? String(repMin) : `${repMin}–${repMax}`;
+}
+
+export function planText({
+  targetSets,
+  repMin,
+  repMax,
+}: Omit<RoutineExercise, "name">): string {
+  const range = repsText(repMin, repMax);
+  if (range) return `${targetSets} × ${range}`;
+  return `${targetSets} ${targetSets === 1 ? "set" : "sets"}`;
+}
 
 export function emptyDay(id: string, name: string): RoutineDay {
-  return { id, name, weekdays: [], targetReps: null, note: "", exercises: [] };
+  return { id, name, weekdays: [], note: "", exercises: [] };
 }
 
 type Template = {
@@ -128,8 +155,7 @@ export function routineFromTemplate(template: Template, newId: () => string): Ro
     name: template.name,
     days: template.days.map((day) => ({
       ...emptyDay(newId(), day.name),
-      targetReps: 8,
-      exercises: day.exercises.map((name) => ({ name, targetSets: 2 })),
+      exercises: day.exercises.map((name) => ({ name, targetSets: 2, ...DEFAULT_REPS })),
     })),
   };
 }
@@ -182,11 +208,13 @@ export function planRoutineSave(
   const { idFor, newExercises } = exerciseMatcher(existingExercises, newId);
 
   const dayExercises = routine.days.flatMap((day) =>
-    day.exercises.map(({ name, targetSets }, order) => ({
+    day.exercises.map(({ name, targetSets, repMin, repMax }, order) => ({
       splitDayId: day.id,
       exerciseId: idFor(name),
       order,
       targetSets,
+      repMin,
+      repMax,
     }))
   );
 
@@ -195,7 +223,6 @@ export function planRoutineSave(
     name: day.name,
     order,
     weekdays: day.weekdays,
-    targetReps: day.targetReps,
     note: day.note || null,
   }));
   const existing = new Set(existingDayIds);

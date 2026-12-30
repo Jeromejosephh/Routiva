@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import RoutineEditor from "@/components/RoutineEditor";
-import Tour from "@/components/Tour";
 import Setup from "@/components/Setup";
 import { requireUser } from "@/lib/auth-helpers";
 import { prisma } from "@/lib/db";
@@ -63,11 +62,12 @@ export default async function RoutinePage({
       id: day.id,
       name: day.name,
       weekdays: day.weekdays,
-      targetReps: day.targetReps,
       note: day.note ?? "",
       exercises: day.exercises.map((e) => ({
         name: e.exercise.name,
         targetSets: e.targetSets,
+        repMin: e.repMin,
+        repMax: e.repMax,
       })),
     })),
   };
@@ -76,14 +76,11 @@ export default async function RoutinePage({
   if (!routine) return <Setup />;
 
   return (
-    <>
-    <Tour page="routine" seen={user.toursSeen} />
     <RoutineEditor
       key={saved ? "saved" : start}
       start={routine}
       isNew={!saved}
       exerciseNames={[...own, ...starters]}
     />
-    </>
   );
 }

@@ -20,6 +20,7 @@ export async function GET() {
         theme: true,
         primaryColor: true,
         weightUnit: true,
+        restSeconds: true,
         reminderDailyEnabled: true,
         reminderDailyTime: true,
         summaryWeeklyEnabled: true,
@@ -62,11 +63,10 @@ export async function GET() {
             select: {
               name: true,
               weekdays: true,
-              targetReps: true,
               note: true,
               exercises: {
                 orderBy: { order: 'asc' },
-                select: { targetSets: true, exercise: { select: { name: true } } },
+                select: { targetSets: true, repMin: true, repMax: true, exercise: { select: { name: true } } },
               },
             },
           },

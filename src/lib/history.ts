@@ -24,11 +24,17 @@ export function bestOf(sets: WorkoutSet[], metric: Metric): number {
   );
 }
 
+//a line needs two workouts, and a weight of 0 is one that wasn't filled in
+export function isChartable(entries: ExerciseEntry[], metric: Metric): boolean {
+  return entries.filter(({ sets }) => bestOf(sets, metric) > 0).length >= 2;
+}
+
 //entries are oldest first
 export function chartPoints(entries: ExerciseEntry[], metric: Metric) {
   const byDate = new Map<string, number>();
   for (const { localDate, sets } of entries) {
     const best = bestOf(sets, metric);
+    if (best === 0) continue;
     byDate.set(localDate, Math.max(best, byDate.get(localDate) ?? best));
   }
   return [...byDate].map(([localDate, value]) => ({ localDate, value }));

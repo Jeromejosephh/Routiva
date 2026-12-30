@@ -9,6 +9,7 @@ const workout = (id: string, note = ""): Workout => ({
   localDate: "2026-12-30",
   note,
   finished: false,
+  plan: null,
   lines: [],
 });
 

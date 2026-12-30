@@ -3,6 +3,7 @@ import {
   chartPoints,
   dateWithYear,
   estimateMax,
+  isChartable,
   niceTicks,
   weeklyTotals,
   workoutsCsv,
@@ -137,5 +138,24 @@ describe("history actions", () => {
     expect((await setWeightStep("e1", 1)).error).toBeTruthy();
     expect(db.deleteWorkouts).not.toHaveBeenCalled();
     expect(db.updateExercises).not.toHaveBeenCalled();
+  });
+});
+
+describe("isChartable", () => {
+  const entry = (localDate: string, weightKg: number, reps = 8) => ({
+    workoutId: localDate,
+    localDate,
+    dayName: "Push",
+    sets: [{ weightKg, sets: 2, reps }],
+  });
+
+  it("needs two workouts with weight", () => {
+    expect(isChartable([entry("2026-12-01", 50)], "weight")).toBe(false);
+    expect(isChartable([entry("2026-12-01", 0), entry("2026-12-03", 50)], "weight")).toBe(false);
+    expect(isChartable([entry("2026-12-01", 45), entry("2026-12-03", 50)], "weight")).toBe(true);
+  });
+
+  it("lets bodyweight exercises chart their reps", () => {
+    expect(isChartable([entry("2026-12-01", 0), entry("2026-12-03", 0)], "reps")).toBe(true);
   });
 });

@@ -4,6 +4,7 @@ import {
   findTemplate,
   needsSetup,
   planRoutineSave,
+  planText,
   routineFromTemplate,
   routineSchema,
   TEMPLATES,
@@ -35,9 +36,8 @@ const routine = (changes: Partial<Routine> = {}): Routine => ({
       id: "d1",
       name: "Leg stuff",
       weekdays: [1, 4],
-      targetReps: null,
       note: "",
-      exercises: [{ name: "Hack Squat", targetSets: 2 }],
+      exercises: [{ name: "Hack Squat", targetSets: 2, repMin: 6, repMax: 8 }],
     },
   ],
   ...changes,
@@ -47,7 +47,7 @@ const withExercises = (...names: string[]) =>
     days: [
       {
         ...routine().days[0],
-        exercises: names.map((name) => ({ name, targetSets: 2 })),
+        exercises: names.map((name) => ({ name, targetSets: 2, repMin: 6, repMax: 8 })),
       },
     ],
   });
@@ -55,7 +55,7 @@ const errorFor = (value: unknown) =>
   routineSchema.safeParse(value).error?.issues[0].message;
 
 describe("routineSchema", () => {
-  it("accepts any day name, no rep target and exercises that aren't in the list", () => {
+  it("accepts any day name and exercises that aren't in the list", () => {
     expect(routineSchema.safeParse(withExercises("Zercher Carry")).success).toBe(true);
   });
 
@@ -73,6 +73,35 @@ describe("routineSchema", () => {
     expect(errorFor(withExercises("Dips", "dips"))).toBe(
       "dips is on Leg stuff twice"
     );
+  });
+});
+
+describe("rep ranges", () => {
+  const withRange = (repMin: number | null, repMax: number | null) =>
+    routine({
+      days: [
+        {
+          ...routine().days[0],
+          exercises: [{ name: "Row", targetSets: 3, repMin, repMax }],
+        },
+      ],
+    });
+
+  it("can be a range, one number or left out", () => {
+    for (const [min, max] of [[6, 8], [5, 5], [null, null]] as const) {
+      expect(errorFor(withRange(min, max))).toBeUndefined();
+    }
+  });
+
+  it("can't be back to front or half filled in", () => {
+    expect(errorFor(withRange(10, 8))).toBe("Row's lowest reps can't be above its highest");
+    expect(errorFor(withRange(null, 8))).toBeTruthy();
+  });
+
+  it("reads simply", () => {
+    expect(planText({ targetSets: 3, repMin: 6, repMax: 8 })).toBe("3 × 6–8");
+    expect(planText({ targetSets: 3, repMin: 5, repMax: 5 })).toBe("3 × 5");
+    expect(planText({ targetSets: 1, repMin: null, repMax: null })).toBe("1 set");
   });
 });
 
@@ -117,7 +146,7 @@ describe("planRoutineSave", () => {
     ], newId);
     expect(plan.newExercises).toEqual([]);
     expect(plan.dayExercises).toEqual([
-      { splitDayId: "d1", exerciseId: "e1", order: 0, targetSets: 2 },
+      { splitDayId: "d1", exerciseId: "e1", order: 0, targetSets: 2, repMin: 6, repMax: 8 },
     ]);
   });
 

@@ -2,8 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ChevronRight, TrendingUp } from "lucide-react";
 import EmptyState from "@/components/EmptyState";
-import Tour from "@/components/Tour";
-import { WeekBars } from "@/components/ProgressCharts";
+import { ChartLater, WeekBars } from "@/components/ProgressCharts";
 import { CARD } from "@/components/styles";
 import { requireUser } from "@/lib/auth-helpers";
 import { addDays, weeklyTotals } from "@/lib/history";
@@ -45,29 +44,30 @@ export default async function ProgressPage() {
 
   if (exercises.length === 0) {
     return (
-      <>
-        <Tour page="progress" seen={user.toursSeen} />
-        <EmptyState
+      <EmptyState
         icon={TrendingUp}
         title="Nothing to chart yet"
         text="See your lifts go up after your first workout."
       />
-      </>
     );
   }
 
   return (
     <div className="space-y-3">
-      <Tour page="progress" seen={user.toursSeen} />
       <section className={CARD}>
-        <WeekBars
-          weeks={weeks.map((w) => ({
-            weekStart: w.weekStart,
-            workouts: w.workouts,
-            volume: Math.round(fromKg(w.volumeKg, unit)),
-          }))}
-          unit={unit}
-        />
+        {recent.length < 2 ? (
+          <ChartLater>Log 2 workouts to see your weekly chart.</ChartLater>
+        ) : (
+          <WeekBars
+            hasVolume={recent.filter((w) => w.lines.some((l) => l.done && l.weightKg > 0)).length >= 2}
+            weeks={weeks.map((w) => ({
+              weekStart: w.weekStart,
+              workouts: w.workouts,
+              volume: Math.round(fromKg(w.volumeKg, unit)),
+            }))}
+            unit={unit}
+          />
+        )}
       </section>
       <section className={`${CARD} pb-1!`}>
         <h2 className="text-lg font-semibold">Your best</h2>
@@ -83,7 +83,7 @@ export default async function ProgressPage() {
                 >
                   <span className="flex-1 min-w-0 break-words">{name}</span>
                   <span className="font-medium">
-                    {isBodyweight && weightKg === 0
+                    {weightKg === 0
                       ? `${best?.reps} reps`
                       : formatWeight(weightKg, isBodyweight, unit)}
                   </span>

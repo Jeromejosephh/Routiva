@@ -14,5 +14,11 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: 'monthly',
       priority: 0.8,
     },
+    {
+      url: 'https://routiva.app/privacy',
+      lastModified: new Date('2026-12-30'),
+      changeFrequency: 'yearly',
+      priority: 0.3,
+    },
   ]
 }

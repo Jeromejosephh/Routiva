@@ -5,24 +5,23 @@ import { X } from "lucide-react";
 import { markTourSeen } from "@/app/(app)/tour-actions";
 import { BUTTON, CARD, PRIMARY } from "@/components/styles";
 import { TOURS, type TourStep } from "@/components/tour-steps";
-import { shouldShowTour, type TourPage } from "@/lib/tours";
 
-//closed since the app was opened, in case an older copy of a page is shown again
-const closed = new Set<string>();
+//closed since the app was opened, in case an older copy of the page is shown again
+let closed = false;
 
-//pops up the first time someone opens a page
-export default function Tour({ page, seen }: { page: TourPage; seen: string[] }) {
-  const [open, setOpen] = useState(() => shouldShowTour(page, seen, closed));
+//pops up by itself once, the first time someone opens Today
+export default function Tour({ seen }: { seen: boolean }) {
+  const [open, setOpen] = useState(() => !seen && !closed);
 
   if (!open) return null;
   return (
     <TourDialog
-      steps={TOURS[page]}
+      steps={TOURS.today}
       onClose={() => {
-        closed.add(page);
+        closed = true;
         setOpen(false);
         //if this fails it only means they see it once more
-        markTourSeen(page).catch(() => {});
+        markTourSeen().catch(() => {});
       }}
     />
   );
@@ -39,7 +38,7 @@ export function ReplayTour() {
       </button>
       {open && (
         <TourDialog
-          steps={[...TOURS.today, ...TOURS.routine, ...TOURS.history, ...TOURS.progress]}
+          steps={Object.values(TOURS).flat()}
           onClose={() => setOpen(false)}
         />
       )}

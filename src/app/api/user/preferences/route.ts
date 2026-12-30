@@ -10,6 +10,7 @@ const updatePreferencesSchema = z.object({
   primaryColor: z.enum(['blue', 'green', 'purple', 'red', 'orange', 'yellow', 'pink', 'teal', 'indigo', 'cyan', 'emerald', 'lime', 'amber', 'rose', 'violet', 'sky']).optional(),
   timezone: z.string().refine(isValidTimeZone, "Unknown timezone").optional(),
   weightUnit: z.enum(['kg', 'lb']).optional(),
+  restSeconds: z.number().int().min(0).max(600).optional(),
 });
 
 export async function PATCH(req: NextRequest) {
@@ -30,6 +31,7 @@ export async function PATCH(req: NextRequest) {
         ...(parsed.data.primaryColor && { primaryColor: parsed.data.primaryColor }),
         ...(parsed.data.timezone && { timezone: parsed.data.timezone }),
         ...(parsed.data.weightUnit && { weightUnit: parsed.data.weightUnit }),
+        ...(parsed.data.restSeconds !== undefined && { restSeconds: parsed.data.restSeconds }),
       },
     });
 

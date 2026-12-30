@@ -33,11 +33,15 @@ export default async function PastWorkoutPage({ params }: { params: Promise<{ id
             localDate: workout.localDate,
             note: workout.note ?? "",
             finished: workout.finished,
+            startedAt: workout.startedAt.toISOString(),
+            finishedAt: workout.finishedAt?.toISOString(),
+            plan: workout.plan,
             lines: workout.lines,
             lastDate: null,
             planNote: null,
-            targetReps: null,
+            goals: {},
             previous: {},
+            fresh: [],
           },
         ]}
         exerciseNames={exercises.names}

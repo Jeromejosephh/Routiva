@@ -5,16 +5,18 @@ A free gym routine tracker that's as quick as typing your workout into Notes.
 **Live:** https://routiva.app
 
 <p>
-  <img src="public/screens/today.jpg" alt="Today's workout" width="240" />
-  <img src="public/screens/progress.jpg" alt="Progress chart for one exercise" width="240" />
-  <img src="public/screens/routine.jpg" alt="Routine setup" width="240" />
+  <img src="public/screens/today-2.jpg" alt="Today's workout" width="240" />
+  <img src="public/screens/progress-2.jpg" alt="Progress chart for one exercise" width="240" />
+  <img src="public/screens/routine-2.jpg" alt="Routine setup" width="240" />
 </p>
 
 ## What it does
 
 - **Any routine:** build your own, start from a template, or just log today.
 - **Quick logging:** last time's weight, sets and reps are filled in. Tap the circle if it was the same, or tap the row to change it.
-- **Ready for more:** an arrow shows when you hit your rep target last time.
+- **Ready for more:** set a rep range like 6–8, and Routiva suggests more weight once you hit the top on every set.
+- **Every set counts:** log the same numbers for all sets, or different ones for each.
+- **Rest timer** after each exercise, and a summary with your records at the end.
 - **History:** every workout by date, which you can edit or delete.
 - **Progress:** best weight and estimated one-rep max for each exercise, plus workouts and volume a week.
 - **kg or lb**, with a weight step for each exercise.

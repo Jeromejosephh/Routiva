@@ -1,5 +1,6 @@
 "use server";
 
+import { Prisma } from "@prisma/client";
 import { revalidatePath } from "next/cache";
 import { requireUserApi } from "@/lib/auth-helpers";
 import { prisma } from "@/lib/db";
@@ -9,8 +10,13 @@ import { exerciseMatcher } from "@/lib/routine";
 import { isFutureDate, workoutSchema } from "@/lib/workout";
 import type { SaveResult } from "@/lib/workout-saver";
 
-
 const conflict = (error: string): SaveResult => ({ error, conflict: true });
+
+//the device's clock, unless it says something that can't be true
+function timeOr(fallback: Date, value: string | undefined, after?: Date): Date {
+  const time = value ? new Date(value) : fallback;
+  return time > new Date() || (after && time < after) ? fallback : time;
+}
 
 //saves the whole workout each time, so a repeated save is harmless
 export async function saveWorkout(input: unknown): Promise<SaveResult> {
@@ -33,7 +39,7 @@ export async function saveWorkout(input: unknown): Promise<SaveResult> {
     const [saved, day, sameDay, exercises] = await Promise.all([
       prisma.workoutSession.findUnique({
         where: { id },
-        select: { userId: true, finishedAt: true },
+        select: { userId: true, startedAt: true, finishedAt: true },
       }),
       splitDayId
         ? prisma.splitDay.findFirst({
@@ -63,11 +69,15 @@ export async function saveWorkout(input: unknown): Promise<SaveResult> {
       exerciseId: idFor(name),
       order,
     }));
+    const startedAt = saved?.startedAt ?? timeOr(new Date(), workout.startedAt);
     const data = {
       splitDayId,
       dayName: day?.name ?? workout.dayName,
       note: workout.note || null,
-      finishedAt: workout.finished ? (saved?.finishedAt ?? new Date()) : null,
+      plan: workout.plan ?? Prisma.DbNull,
+      finishedAt: workout.finished
+        ? (saved?.finishedAt ?? timeOr(new Date(), workout.finishedAt, startedAt))
+        : null,
     };
 
     await prisma.$transaction([
@@ -76,7 +86,7 @@ export async function saveWorkout(input: unknown): Promise<SaveResult> {
       }),
       prisma.workoutSession.upsert({
         where: { id },
-        create: { ...data, id, userId: user.id, localDate },
+        create: { ...data, id, userId: user.id, localDate, startedAt },
         update: data,
       }),
       prisma.exerciseLog.deleteMany({ where: { sessionId: id } }),

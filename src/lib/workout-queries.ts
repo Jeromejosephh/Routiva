@@ -1,7 +1,8 @@
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { STARTER_EXERCISES } from "@/lib/exercises";
-import type { PastWorkout } from "@/lib/workout";
+import type { Best } from "@/lib/summary";
+import { planSchema, type PastWorkout } from "@/lib/workout";
 
 //a workout someone opened but never ticked anything on isn't history
 export const SOME_DONE = { logs: { some: { done: true } } } satisfies Prisma.WorkoutSessionWhereInput;
@@ -29,7 +30,9 @@ export async function findWorkouts(
     localDate: session.localDate,
     note: session.note,
     startedAt: session.startedAt,
+    finishedAt: session.finishedAt,
     finished: session.finishedAt !== null,
+    plan: planSchema.safeParse(session.plan).data ?? null,
     lines: session.logs.map((log) => ({
       name: log.exercise.name,
       weightKg: Number(log.weightKg),
@@ -40,9 +43,30 @@ export async function findWorkouts(
   }));
 }
 
+//each exercise's best before today, by lower-case name
+export async function findBests(
+  userId: string,
+  exercises: { id: string; name: string }[],
+  notIn: string[]
+): Promise<Record<string, Best>> {
+  const groups = await prisma.exerciseLog.groupBy({
+    by: ["exerciseId", "weightKg"],
+    where: { done: true, sessionId: { notIn }, session: { userId } },
+    _max: { reps: true },
+    orderBy: { weightKg: "asc" },
+  });
+  const names = new Map(exercises.map((e) => [e.id, e.name.toLowerCase()]));
+  //lightest first, so the heaviest is what's left
+  return Object.fromEntries(
+    groups.map((g) => [
+      names.get(g.exerciseId)!,
+      { weightKg: Number(g.weightKg), reps: g._max.reps! },
+    ])
+  );
+}
+
 //what the exercise picker and weight buttons need to know
 export async function findExerciseOptions(userId: string) {
-
   const own = await prisma.exercise.findMany({
     where: { userId },
     select: { id: true, name: true, isBodyweight: true, weightStepKg: true, isArchived: true },

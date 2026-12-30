@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Plus } from "lucide-react";
 import { BUTTON, FIELD } from "@/components/styles";
 import { findExercises } from "@/lib/routine";
@@ -12,6 +12,7 @@ export default function ExercisePicker({
   taken,
   startOpen = false,
   onPick,
+  onClose,
 }: {
   id: string;
   label: string;
@@ -19,9 +20,11 @@ export default function ExercisePicker({
   taken: string[];
   startOpen?: boolean; //show the search box straight away instead of a button
   onPick: (name: string) => void;
+  onClose?: () => void; //when Escape closes it
 }) {
   const [open, setOpen] = useState(startOpen);
   const [query, setQuery] = useState("");
+  const opener = useRef<HTMLButtonElement>(null);
   const typed = query.trim().replace(/\s+/g, " ");
   const same = (a: string) => (b: string) => a.toLowerCase() === b.toLowerCase();
   const isTaken = (name: string) => taken.some(same(name));
@@ -34,9 +37,22 @@ export default function ExercisePicker({
     setOpen(startOpen);
   }
 
+  function close() {
+    setQuery("");
+    setOpen(false);
+    onClose?.();
+    //back to the button, so the keyboard doesn't lose its place
+    requestAnimationFrame(() => opener.current?.focus());
+  }
+
   if (!open) {
     return (
-      <button type="button" className={`${BUTTON} w-full`} onClick={() => setOpen(true)}>
+      <button
+        type="button"
+        ref={opener}
+        className={`${BUTTON} w-full`}
+        onClick={() => setOpen(true)}
+      >
         <Plus size={18} aria-hidden /> {label}
       </button>
     );
@@ -51,11 +67,12 @@ export default function ExercisePicker({
         value={query}
         maxLength={60}
         autoComplete="off"
-        autoFocus={!startOpen}
+        autoFocus={!startOpen || onClose !== undefined}
         placeholder="Search, or type your own exercise"
         onChange={(e) => setQuery(e.target.value)}
-        onBlur={() => query === "" && setOpen(startOpen)}
+        onBlur={() => open && query === "" && setOpen(startOpen)}
         onKeyDown={(e) => {
+          if (e.key === "Escape") return close();
           if (e.key !== "Enter") return;
           e.preventDefault();
           //Enter only picks an exact match, or adds exactly what was typed

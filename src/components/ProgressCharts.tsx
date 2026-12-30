@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { TrendingUp } from "lucide-react";
 import Choice from "@/components/Choice";
 import { chartPoints, niceTicks, type ExerciseEntry, type Metric } from "@/lib/history";
 import { formatLocalDate } from "@/lib/local-date";
@@ -54,12 +55,19 @@ export function ExerciseChart({
 
   return (
     <div className="space-y-4">
-      <Choice
-        label="What to show"
-        options={metrics.map((option) => ({ value: option, label: LABELS[option] }))}
-        value={metric}
-        onChange={setMetric}
-      />
+      {metrics.length > 1 ? (
+        <Choice
+          label="What to show"
+          options={metrics.map((option) => ({ value: option, label: LABELS[option] }))}
+          value={metric}
+          onChange={(next) => {
+            setMetric(next);
+            setPicked(null);
+          }}
+        />
+      ) : (
+        <h2 className="text-lg font-semibold">{LABELS[metric]}</h2>
+      )}
 
       <p>
         <span className="text-2xl font-semibold tabular-nums">{readout}</span>{" "}
@@ -145,9 +153,27 @@ export function ExerciseChart({
   );
 }
 
+//in place of a chart that doesn't have enough to draw yet
+export function ChartLater({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="flex flex-col items-center gap-3 py-8 text-center">
+      <TrendingUp size={28} className="text-brand-text" aria-hidden />
+      <p className="max-w-xs text-muted text-balance">{children}</p>
+    </div>
+  );
+}
+
 type Week = { weekStart: string; workouts: number; volume: number };
 
-export function WeekBars({ weeks, unit }: { weeks: Week[]; unit: WeightUnit }) {
+export function WeekBars({
+  weeks,
+  unit,
+  hasVolume,
+}: {
+  weeks: Week[];
+  unit: WeightUnit;
+  hasVolume: boolean;
+}) {
   const [shown, setShown] = useState<"workouts" | "volume">("workouts");
   const [picked, setPicked] = useState(weeks.length - 1);
   const highest = Math.max(1, ...weeks.map((week) => week[shown]));
@@ -160,15 +186,17 @@ export function WeekBars({ weeks, unit }: { weeks: Week[]; unit: WeightUnit }) {
 
   return (
     <div className="space-y-4">
-      <Choice
-        label="What to show"
-        options={[
-          { value: "workouts", label: "Workouts" },
-          { value: "volume", label: "Total lifted" },
-        ]}
-        value={shown}
-        onChange={setShown}
-      />
+      {hasVolume && (
+        <Choice
+          label="What to show"
+          options={[
+            { value: "workouts", label: "Workouts" },
+            { value: "volume", label: "Total lifted" },
+          ]}
+          value={shown}
+          onChange={setShown}
+        />
+      )}
       <p>
         <span className="text-2xl font-semibold tabular-nums">{text(weeks[picked])}</span>{" "}
         <span className="text-sm text-muted">{weekName(picked)}</span>

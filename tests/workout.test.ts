@@ -1,11 +1,16 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  applyRoutine,
   buildWorkout,
+  describeSets,
   fromKg,
   isReadyForMore,
   pickDay,
   stepFor,
+  toEntries,
   toKg,
+  toLines,
+  withDraft,
   type PastWorkout,
   type PlannedDay,
 } from "@/lib/workout";
@@ -40,9 +45,8 @@ const day = (id: string, weekdays: number[] = []): PlannedDay => ({
   id,
   name: id,
   weekdays,
-  targetReps: 8,
   note: null,
-  exercises: [{ name: "Hack Squat", targetSets: 3 }],
+  exercises: [{ name: "Hack Squat", targetSets: 3, repMin: 6, repMax: 8 }],
 });
 const past = (changes: Partial<PastWorkout> = {}): PastWorkout => ({
   id: "w1",
@@ -52,6 +56,8 @@ const past = (changes: Partial<PastWorkout> = {}): PastWorkout => ({
   note: null,
   startedAt: new Date("2026-12-27T20:00:00Z"),
   finished: true,
+  finishedAt: null,
+  plan: null,
   lines: [{ name: "Hack Squat", weightKg: 85, sets: 2, reps: 8, done: true }],
   ...changes,
 });
@@ -117,7 +123,7 @@ describe("buildWorkout", () => {
       id: "new",
       localDate: today,
       lastDate: null,
-      lines: [{ name: "Hack Squat", weightKg: 0, sets: 3, reps: 8, done: false }],
+      lines: [{ name: "Hack Squat", weightKg: 0, sets: 3, reps: 6, done: false }],
     });
   });
 
@@ -175,21 +181,156 @@ describe("buildWorkout", () => {
   });
 });
 
+describe("a routine edited during today's workout", () => {
+  const plan = (...names: string[]) => names.map((name) => ({ name, sets: 2, reps: 6 }));
+  const line = (name: string, changes = {}) => ({
+    name,
+    weightKg: 40,
+    sets: 2,
+    reps: 6,
+    done: false,
+    ...changes,
+  });
+  const fresh = (...names: string[]) => names.map((name) => line(name, { weightKg: 0 }));
+  const names = (lines: { name: string }[]) => lines.map((l) => l.name);
+  const apply = (lines: ReturnType<typeof line>[], before: string[] | null, after: string[]) =>
+    names(
+      applyRoutine(
+        { lines, plan: before && plan(...before) },
+        { plan: plan(...after), fresh: fresh(...after) }
+      )
+    );
+
+  it("adds a new exercise where the routine has it", () => {
+    expect(apply([line("A", { done: true }), line("C")], ["A", "C"], ["A", "B", "C"])).toEqual([
+      "A",
+      "B",
+      "C",
+    ]);
+    expect(apply([line("B")], ["B"], ["A", "B"])).toEqual(["A", "B"]);
+  });
+
+  it("fixes workouts saved before the plan was remembered", () => {
+    expect(apply([line("Dips")], null, ["Bench Press", "Dips"])).toEqual(["Bench Press", "Dips"]);
+  });
+
+  it("doesn't bring back something skipped today", () => {
+    expect(apply([line("A")], ["A", "B"], ["A", "B"])).toEqual(["A"]);
+  });
+
+  it("removes what the routine dropped, unless it's already done", () => {
+    expect(apply([line("A"), line("B")], ["A", "B"], ["A"])).toEqual(["A"]);
+    expect(apply([line("A"), line("B", { done: true })], ["A", "B"], ["A"])).toEqual(["A", "B"]);
+  });
+
+  it("keeps something added just for today, and follows a new order", () => {
+    expect(apply([line("A"), line("Extra"), line("B")], ["A", "B"], ["B", "A"])).toEqual([
+      "B",
+      "Extra",
+      "A",
+    ]);
+  });
+
+  it("follows a new number of sets without losing today's weight", () => {
+    const after = { plan: [{ name: "A", sets: 3, reps: 6 }], fresh: [line("A", { sets: 3 })] };
+    const change = (l: ReturnType<typeof line>) =>
+      applyRoutine({ lines: [l], plan: plan("A") }, after)[0];
+    expect(change(line("A", { weightKg: 42.5 }))).toMatchObject({ weightKg: 42.5, sets: 3 });
+    expect(change(line("A", { done: true })).sets).toBe(2);
+  });
+
+  it("is used when opening today, but never on a finished workout", () => {
+    const two = {
+      ...day("a"),
+      exercises: [...day("a").exercises, { name: "Leg Curl", targetSets: 2, repMin: 6, repMax: 8 }],
+    };
+    const saved = past({ localDate: today, finished: false });
+    expect(names(build(two, [saved]).lines)).toEqual(["Hack Squat", "Leg Curl"]);
+    expect(names(build(two, [{ ...saved, finished: true }]).lines)).toEqual(["Hack Squat"]);
+  });
+
+  it("uses a new number of sets next time too", () => {
+    const before = past({ plan: [{ name: "Hack Squat", sets: 2, reps: 6 }] });
+    expect(build(day("a"), [before]).lines).toMatchObject([{ weightKg: 85, sets: 3, reps: 8 }]);
+  });
+});
+
+describe("changes this device hasn't saved yet", () => {
+  const draft = {
+    id: "w1",
+    splitDayId: "a",
+    dayName: "a",
+    localDate: today,
+    note: "",
+    finished: false,
+    plan: [{ name: "Hack Squat", sets: 3, reps: 6 }],
+    lines: [{ name: "Hack Squat", weightKg: 90, sets: 3, reps: 6, done: true }],
+  };
+  const edited = {
+    ...day("a"),
+    exercises: [...day("a").exercises, { name: "Leg Curl", targetSets: 2, repMin: 6, repMax: 8 }],
+  };
+
+  it("are kept, with the routine's newer exercises added", () => {
+    const { lines } = withDraft(build(edited, []), draft);
+    expect(lines.map((l) => [l.name, l.weightKg])).toEqual([["Hack Squat", 90], ["Leg Curl", 0]]);
+  });
+
+  it("aren't touched once finished", () => {
+    expect(withDraft(build(edited, []), { ...draft, finished: true }).lines).toEqual(draft.lines);
+  });
+});
+
+describe("sets that differ", () => {
+  const line = { name: "Row", weightKg: 50, sets: 2, reps: 8, done: true };
+  const mixed = [line, { ...line, sets: 1, reps: 6 }];
+
+  it("shows one exercise with every set, and saves it back the same", () => {
+    const entries = toEntries(mixed);
+    expect(entries).toHaveLength(1);
+    expect(entries[0].sets.map((s) => s.reps)).toEqual([8, 8, 6]);
+    expect(toLines(entries)).toEqual(mixed);
+  });
+
+  it("keeps a done part apart from one that isn't", () => {
+    expect(toEntries([line, { ...line, done: false }])).toHaveLength(2);
+  });
+
+  it("describes them in a few characters", () => {
+    const text = (sets: { weightKg: number; reps: number }[], bw = false) =>
+      Object.values(describeSets(sets, bw, "kg"));
+    const set = (weightKg: number, reps: number) => ({ weightKg, reps });
+    expect(text([set(50, 8), set(50, 8), set(50, 8)])).toEqual(["50kg", "3×8"]);
+    expect(text([set(50, 8), set(50, 8), set(50, 6)])).toEqual(["50kg", "8, 8, 6"]);
+    expect(text([set(50, 8), set(45, 8)])).toEqual(["45–50kg", "2×8"]);
+    expect(text([set(0, 10), set(0, 9)], true)).toEqual(["BW", "10, 9"]);
+    expect(text([set(0, 8), set(5, 8)], true)).toEqual(["BW to +5kg", "2×8"]);
+  });
+});
+
 describe("isReadyForMore", () => {
   const sets = [
     { weightKg: 50, sets: 2, reps: 8 },
     { weightKg: 50, sets: 1, reps: 9 },
   ];
-  it("needs the target on every set", () => {
-    expect(isReadyForMore(sets, 8, 50)).toBe(true);
-    expect(isReadyForMore(sets, 9, 50)).toBe(false);
+
+  it("needs the top of the rep range on every set", () => {
+    expect(isReadyForMore(sets, 8, 50, false)).toBe(true);
+    expect(isReadyForMore(sets, 9, 50, false)).toBe(false);
   });
+
   it("stops once weight has been added", () => {
-    expect(isReadyForMore(sets, 8, 52.5)).toBe(false);
+    expect(isReadyForMore(sets, 8, 52.5, false)).toBe(false);
   });
-  it("stays quiet with no target or no history", () => {
-    expect(isReadyForMore(sets, null, 50)).toBe(false);
-    expect(isReadyForMore(undefined, 8, 0)).toBe(false);
+
+  it("stays quiet with no rep range or no history", () => {
+    expect(isReadyForMore(sets, null, 50, false)).toBe(false);
+    expect(isReadyForMore(undefined, 8, 0, false)).toBe(false);
+  });
+
+  it("never asks for more weight on bodyweight exercises or when none was logged", () => {
+    expect(isReadyForMore(sets, 8, 50, true)).toBe(false);
+    expect(isReadyForMore([{ weightKg: 0, sets: 3, reps: 12 }], 8, 0, false)).toBe(false);
   });
 });
 
@@ -234,6 +375,23 @@ describe("saveWorkout", () => {
     arrange();
     expect((await saveWorkout({ ...input, ...changes })).error).toBeTruthy();
     expect(db.transaction).not.toHaveBeenCalled();
+  });
+
+  it("keeps the real start and finish when it saves late", async () => {
+    const ago = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString();
+    const [startedAt, finishedAt] = [ago(90), ago(30)];
+    await saveWorkout({ ...input, finished: true, startedAt, finishedAt });
+    const { create } = db.upsert.mock.calls[0][0];
+    expect([create.startedAt.toISOString(), create.finishedAt.toISOString()]).toEqual([
+      startedAt,
+      finishedAt,
+    ]);
+  });
+
+  it("ignores times that can't be right", async () => {
+    const startedAt = new Date(Date.now() + 3_600_000).toISOString();
+    await saveWorkout({ ...input, startedAt });
+    expect(db.upsert.mock.calls[0][0].create.startedAt.getTime()).toBeLessThanOrEqual(Date.now());
   });
 
   it("never moves a saved workout to another date", async () => {

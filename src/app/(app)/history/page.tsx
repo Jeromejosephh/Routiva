@@ -2,12 +2,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { CalendarDays } from "lucide-react";
 import EmptyState from "@/components/EmptyState";
-import Tour from "@/components/Tour";
 import { BUTTON, CARD } from "@/components/styles";
 import { requireUser } from "@/lib/auth-helpers";
 import { dateWithYear } from "@/lib/history";
 import { isValidTimeZone, toLocalDate } from "@/lib/local-date";
-import { formatWeight } from "@/lib/workout";
+import { describeSets, toEntries } from "@/lib/workout";
 import { findExerciseOptions, findWorkouts, SOME_DONE } from "@/lib/workout-queries";
 
 export const metadata: Metadata = {
@@ -35,20 +34,16 @@ export default async function HistoryPage({
 
   if (workouts.length === 0) {
     return (
-      <>
-        <Tour page="history" seen={user.toursSeen} />
-        <EmptyState
+      <EmptyState
         icon={CalendarDays}
         title="No workouts yet"
         text="Every workout you log is kept here."
       />
-      </>
     );
   }
 
   return (
     <div className="space-y-3">
-      <Tour page="history" seen={user.toursSeen} />
       {workouts.map((workout) => (
         <Link key={workout.id} href={`/history/${workout.id}`} className={`${CARD} block`}>
           <div className="flex items-baseline justify-between gap-3">
@@ -56,23 +51,17 @@ export default async function HistoryPage({
             <p className="shrink-0 text-sm text-muted">{dateWithYear(workout.localDate, today)}</p>
           </div>
           <ul className="mt-2 space-y-1.5 text-muted tabular-nums">
-            {workout.lines
-              .filter((line) => line.done)
-              .map((line, i) => (
+            {toEntries(workout.lines.filter((line) => line.done)).map(({ name, sets }, i) => {
+              const { isBodyweight } = exercises.info[name.toLowerCase()];
+              const { weight, reps } = describeSets(sets, isBodyweight, unit);
+              return (
                 <li key={i} className="flex gap-3">
-                  <span className="flex-1 min-w-0 break-words">{line.name}</span>
-                  <span>
-                    {formatWeight(
-                      line.weightKg,
-                      exercises.info[line.name.toLowerCase()].isBodyweight,
-                      unit
-                    )}
-                  </span>
-                  <span className="w-12 text-right">
-                    {line.sets}×{line.reps}
-                  </span>
+                  <span className="flex-1 min-w-0 break-words">{name}</span>
+                  <span>{weight}</span>
+                  <span className="min-w-12 text-right">{reps}</span>
                 </li>
-              ))}
+              );
+            })}
           </ul>
           {workout.note && (
             <p className="mt-3 text-sm whitespace-pre-line break-words">{workout.note}</p>

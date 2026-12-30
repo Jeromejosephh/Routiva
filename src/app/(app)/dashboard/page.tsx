@@ -13,7 +13,7 @@ import {
   pickDay,
   type PlannedDay,
 } from "@/lib/workout";
-import { findExerciseOptions, findWorkouts } from "@/lib/workout-queries";
+import { findBests, findExerciseOptions, findWorkouts } from "@/lib/workout-queries";
 
 export const metadata: Metadata = {
   title: "Today",
@@ -60,11 +60,12 @@ export default async function TodayPage({
     id: day.id,
     name: day.name,
     weekdays: day.weekdays,
-    targetReps: day.targetReps,
     note: day.note,
     exercises: day.exercises.map((e) => ({
       name: e.exercise.name,
       targetSets: e.targetSets,
+      repMin: e.repMin,
+      repMax: e.repMax,
     })),
   }));
 
@@ -82,13 +83,19 @@ export default async function TodayPage({
   const views = [...days, null].map((day) =>
     buildWorkout(day, workouts, today, now, crypto.randomUUID())
   );
+  const bests = await findBests(
+    user.id,
+    exercises.own,
+    views.map((view) => view.id)
+  );
 
   return (
     <>
       {sync}
-      <Tour page="today" seen={user.toursSeen} />
+      <Tour seen={user.toursSeen.includes("today")} />
       <WorkoutScreen
-        key={today}
+        //starts again when the day or the routine changes
+        key={today + JSON.stringify(days)}
         userId={user.id}
         unit={user.weightUnit === "lb" ? "lb" : "kg"}
         hasRoutine={days.length > 0}
@@ -98,6 +105,8 @@ export default async function TodayPage({
         exerciseNames={exercises.names}
         exerciseInfo={exercises.info}
         latest={latestSets(workouts)}
+        bests={bests}
+        restSeconds={user.restSeconds}
       />
     </>
   );

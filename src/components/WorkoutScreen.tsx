@@ -3,24 +3,35 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Check, Plus } from "lucide-react";
+import { Check } from "lucide-react";
 import { saveWorkout } from "@/app/(app)/dashboard/actions";
 import { saveRoutine } from "@/app/(app)/routine/actions";
 import InstallApp from "@/components/InstallApp";
 import Expand from "@/components/Expand";
 import ExercisePicker from "@/components/ExercisePicker";
-import NumberStepper from "@/components/NumberStepper";
+import Choice from "@/components/Choice";
+import NumberStepper, { NumberBox } from "@/components/NumberStepper";
+import RestTimer, { useRest } from "@/components/RestTimer";
 import { ACTION_BAR, BUTTON, CARD, FIELD, LINK, ON, PRIMARY } from "@/components/styles";
 import { useWorkoutSaving } from "@/components/useWorkoutSaving";
+import WorkoutSummary from "@/components/WorkoutSummary";
+import { repsText } from "@/lib/routine";
+import { addBests, summarise, type Best } from "@/lib/summary";
 import {
-  formatWeight,
+  describeSets,
+  eachSet,
   fromKg,
   isReadyForMore,
+  resize,
   stepFor,
+  toEntries,
   toKg,
+  toLines,
+  withDraft,
+  type Entry,
+  type OneSet,
   type WeightUnit,
   type Workout,
-  type WorkoutLine,
   type WorkoutSet,
   type WorkoutView,
 } from "@/lib/workout";
@@ -49,6 +60,8 @@ export default function WorkoutScreen({
   exerciseNames,
   exerciseInfo,
   latest,
+  bests = {},
+  restSeconds = 0,
 }: {
   isPast?: boolean; //opened from History to fix something
   userId: string;
@@ -60,17 +73,21 @@ export default function WorkoutScreen({
   exerciseNames: string[];
   exerciseInfo: Record<string, ExerciseInfo>;
   latest: Record<string, WorkoutSet[]>;
+  bests?: Record<string, Best>; //before today
+  restSeconds?: number;
 }) {
   const router = useRouter();
   const [workouts, setWorkouts] = useState(views);
   const [tab, setTab] = useState(initialTab ?? FREE);
   const [openRow, setOpenRow] = useState<number | null>(null);
   const [swapping, setSwapping] = useState(false);
+  const [setBySet, setSetBySet] = useState(false);
   const [choosingDay, setChoosingDay] = useState(false);
   const [writingNote, setWritingNote] = useState(false);
   const [routineError, setRoutineError] = useState("");
   const [savingRoutine, setSavingRoutine] = useState(false);
   const { status, save } = useWorkoutSaving(userId);
+  const rest = useRest();
 
   useEffect(() => {
     //changes this device hasn't managed to save yet win over the stored copy
@@ -85,7 +102,8 @@ export default function WorkoutScreen({
             d.id === view.id ||
             (!isPast && tabKey(d) === tabKey(view) && d.localDate === view.localDate)
         );
-        return draft ? { ...view, ...draft } : view;
+        if (!draft) return view;
+        return isPast ? { ...view, ...draft } : withDraft(view, draft);
       })
     );
   }, [userId, isPast]);
@@ -100,44 +118,50 @@ export default function WorkoutScreen({
   }, [router]);
 
   const workout = workouts.find((w) => tabKey(w) === tab) ?? workouts[0];
-  const { lines } = workout;
-  const doneCount = lines.filter((line) => line.done).length;
+  const entries = toEntries(workout.lines);
+  const doneCount = entries.filter((entry) => entry.done).length;
   const infoFor = (name: string): ExerciseInfo =>
     exerciseInfo[name.toLowerCase()] ?? { isBodyweight: false, stepKg: 2.5 };
+  const isBodyweight = (name: string) => infoFor(name).isBodyweight;
 
   function change(changes: Partial<Workout>) {
-    const next = { ...workout, ...changes };
+    //the clock starts with the first tap
+    const startedAt = workout.startedAt ?? (isPast ? undefined : new Date().toISOString());
+    const next = { ...workout, startedAt, ...changes };
     setWorkouts(workouts.map((w) => (w === workout ? next : w)));
     save(toSave(next));
   }
 
-  const setLine = (index: number, changes: Partial<WorkoutLine>) =>
-    change({ lines: lines.map((l, i) => (i === index ? { ...l, ...changes } : l)) });
+  const setEntries = (next: Entry[]) => change({ lines: toLines(next) });
+  const setEntry = (index: number, changes: Partial<Entry>) =>
+    setEntries(entries.map((e, i) => (i === index ? { ...e, ...changes } : e)));
 
   //same day first, then any day, then a blank start
-  function linesFor(name: string): WorkoutLine[] {
+  function entryFor(name: string): Entry {
     const key = name.toLowerCase();
     const sets = workout.previous[key] ?? latest[key] ?? [
-      { weightKg: 0, sets: 2, reps: workout.targetReps ?? 8 },
+      { weightKg: 0, sets: 2, reps: workout.goals[key]?.repMin ?? 8 },
     ];
-    return sets.map((set) => ({ name, ...set, done: false }));
+    return { name, done: false, sets: eachSet(sets) };
   }
 
-  function openLine(index: number | null) {
+  function openEntry(index: number | null) {
     setOpenRow(index);
     setSwapping(false);
+    setSetBySet(false);
   }
 
-  const weightText = (line: WorkoutLine) =>
-    formatWeight(line.weightKg, infoFor(line.name).isBodyweight, unit);
-  const needsWeight = (line: WorkoutLine) =>
-    line.weightKg === 0 && !line.done && !infoFor(line.name).isBodyweight;
+  const needsWeight = ({ name, done, sets }: Entry) =>
+    !done && !isBodyweight(name) && sets.every((set) => set.weightKg === 0);
 
   function setDone(index: number, done: boolean) {
-    setLine(index, { done });
-    if (!done) return;
+    setEntry(index, { done });
+    if (!done) return rest.stop();
     navigator.vibrate?.(10);
-    openLine(null);
+    //nothing to rest for after the last one
+    const isLast = entries.every((entry, i) => i === index || entry.done);
+    if (!isPast && !workout.finished) rest.start(isLast ? 0 : restSeconds);
+    openEntry(null);
     focusOn(`exercise-${index}`);
   }
 
@@ -145,7 +169,7 @@ export default function WorkoutScreen({
     setSavingRoutine(true);
     setRoutineError("");
     const dayId = crypto.randomUUID();
-    const names = lines.map((l) => l.name).filter((n, i, all) => all.findIndex((o) => same(o, n)) === i);
+    const names = entries.map((e) => e.name).filter((n, i, all) => all.findIndex((o) => same(o, n)) === i);
     const result = await saveRoutine({
       id: crypto.randomUUID(),
       name: "My routine",
@@ -154,15 +178,13 @@ export default function WorkoutScreen({
           id: dayId,
           name: "Day 1",
           weekdays: [],
-          targetReps: null,
           note: "",
-          exercises: names.slice(0, 30).map((name) => ({
-            name,
-            targetSets: Math.min(
-              20,
-              lines.filter((l) => same(l.name, name)).reduce((sum, l) => sum + l.sets, 0)
-            ),
-          })),
+          exercises: names.slice(0, 30).map((name) => {
+            const sets = entries.filter((e) => same(e.name, name)).flatMap((e) => e.sets);
+            //what they can do now, with a little room to work up to
+            const repMin = Math.min(98, ...sets.map((set) => set.reps));
+            return { name, targetSets: Math.min(20, sets.length), repMin, repMax: repMin + 2 };
+          }),
         },
       ],
     }).catch(() => ({ error: "Couldn't reach Routiva. Try again." }));
@@ -178,31 +200,33 @@ export default function WorkoutScreen({
     window.location.assign("/routine");
   }
 
-  const addNextTime = workout.finished
-    ? [...new Set(lines.filter((l) => l.done).map((l) => l.name))].filter((name) =>
-        isReadyForMore(
-          lines.filter((l) => l.done && same(l.name, name)),
-          workout.targetReps,
-          0
-        )
-      )
-    : [];
+  const doneLines = workout.lines.filter((line) => line.done);
+  const addNextTime = [...new Set(doneLines.map((l) => l.name))].filter((name) =>
+    isReadyForMore(
+      doneLines.filter((l) => same(l.name, name)),
+      workout.goals[name.toLowerCase()]?.repMax,
+      0,
+      isBodyweight(name)
+    )
+  );
+  //another workout finished earlier today counts too
+  const bestsBefore = workouts
+    .filter((w) => w.finished && (w.startedAt ?? "") < (workout.startedAt ?? ""))
+    .reduce((all, w) => addBests(all, w.lines), bests);
 
   const showStatus = status.state === "error" || status.conflictId !== undefined;
 
   return (
     <div className="flex-1 flex flex-col gap-4">
       {workout.finished && !isPast && (
-        <section className={`${CARD} animate-rise text-center py-8!`}>
-          <span className="mb-4 size-14 inline-flex items-center justify-center rounded-full bg-brand">
-            <Check size={28} strokeWidth={3} className="animate-pop" aria-hidden />
-          </span>
-          <h2 id="finished" tabIndex={-1} className="text-xl font-semibold outline-none">Workout finished</h2>
-          <p className="text-muted">
-            {doneCount} of {lines.length} done.
-            {addNextTime.length > 0 && ` Add weight next time: ${addNextTime.join(", ")}.`}
-          </p>
-        </section>
+        <WorkoutSummary
+          summary={summarise(workout, bestsBefore, isBodyweight)}
+          done={doneCount}
+          total={entries.length}
+          addNextTime={addNextTime}
+          isBodyweight={isBodyweight}
+          unit={unit}
+        />
       )}
 
       <section className={CARD}>
@@ -232,7 +256,7 @@ export default function WorkoutScreen({
                     className={`${BUTTON} ${w === workout ? ON : ""}`}
                     onClick={() => {
                       setTab(tabKey(w));
-                      openLine(null);
+                      openEntry(null);
                       setChoosingDay(false);
                       setWritingNote(false);
                     }}
@@ -251,14 +275,32 @@ export default function WorkoutScreen({
         {workout.planNote && <p className="mt-2 text-sm text-muted">{workout.planNote}</p>}
 
         <ol key={tab} className="mt-2 divide-y divide-line animate-appear">
-          {lines.map((line, index) => {
-            const info = infoFor(line.name);
+          {entries.map((entry, index) => {
+            const { name, done, sets } = entry;
+            const info = infoFor(name);
+            const { repMin = null, repMax = null } = workout.goals[name.toLowerCase()] ?? {};
             const step = stepFor(info.stepKg, unit);
-            const previous = workout.previous[line.name.toLowerCase()];
-            const ready = isReadyForMore(previous, workout.targetReps, line.weightKg);
+            const ready = isReadyForMore(
+              workout.previous[name.toLowerCase()],
+              repMax,
+              Math.max(...sets.map((set) => set.weightKg)),
+              info.isBodyweight
+            );
+            const heavier = sets.map((set) => ({
+              ...set,
+              weightKg: toKg(fromKg(set.weightKg, unit) + step, unit),
+            }));
+            const heavierText = describeSets(heavier, info.isBodyweight, unit).weight;
+            const text = describeSets(sets, info.isBodyweight, unit);
             const isOpen = openRow === index;
-            const heavier = toKg(fromKg(line.weightKg, unit) + step, unit);
-            const muted = line.done ? "text-muted" : "";
+            const differ = toLines([entry]).length > 1;
+            const muted = done ? "text-muted" : "";
+            const weightLabel = `${info.isBodyweight ? "Added weight" : "Weight"} (${unit})`;
+            const setSets = (next: OneSet[]) => setEntry(index, { sets: next });
+            const setAll = (changes: Partial<OneSet>) =>
+              setSets(sets.map((set) => ({ ...set, ...changes })));
+            const setOne = (at: number, changes: Partial<OneSet>) =>
+              setSets(sets.map((set, i) => (i === at ? { ...set, ...changes } : set)));
             return (
               <li key={index}>
                 <div className="flex items-stretch">
@@ -267,81 +309,129 @@ export default function WorkoutScreen({
                     id={`exercise-${index}`}
                     aria-expanded={isOpen}
                     className="flex-1 min-w-0 min-h-14 py-2 flex items-center gap-2 text-left tabular-nums"
-                    onClick={() => openLine(isOpen ? null : index)}
+                    onClick={() => openEntry(isOpen ? null : index)}
                   >
                     <span className={`flex-1 min-w-0 break-words font-medium ${muted}`}>
-                      {line.name}
-                      {ready && !line.done && (
+                      {name}
+                      {ready && !done && (
                         <span className="block text-sm font-normal text-brand-text">
-                          Try {weightText({ ...line, weightKg: heavier })}
+                          Try {heavierText}
                         </span>
                       )}
                     </span>
-                    {needsWeight(line) ? (
+                    {needsWeight(entry) ? (
                       <span className="shrink-0 text-sm text-brand-text">Set weight</span>
                     ) : (
-                      <span className={`shrink-0 ${muted}`}>{weightText(line)}</span>
+                      <span className={`shrink-0 ${muted}`}>{text.weight}</span>
                     )}
-                    <span className={`shrink-0 w-12 text-right ${muted}`}>
-                      {line.sets}×{line.reps}
-                    </span>
+                    <span className={`shrink-0 min-w-12 text-right ${muted}`}>{text.reps}</span>
                   </button>
                   <button
                     type="button"
-                    aria-pressed={line.done}
-                    aria-label={`${line.name} done`}
+                    aria-pressed={done}
+                    aria-label={`${name} done`}
                     className="group w-13 -mr-2 shrink-0 flex items-center justify-center"
                     //an exercise with no weight yet opens first, so it isn't saved as 0
                     onClick={() =>
-                      needsWeight(line) && !isOpen ? openLine(index) : setDone(index, !line.done)
+                      needsWeight(entry) && !isOpen ? openEntry(index) : setDone(index, !done)
                     }
                   >
                     <span className="size-7 rounded-full border-2 border-muted inline-flex items-center justify-center transition duration-200 group-active:scale-90 group-aria-pressed:border-brand group-aria-pressed:bg-brand">
-                      {line.done && <Check size={16} strokeWidth={3} className="animate-pop" aria-hidden />}
+                      {done && <Check size={16} strokeWidth={3} className="animate-pop" aria-hidden />}
                     </span>
                   </button>
                 </div>
 
                 <Expand open={isOpen}>
                   <div className="pb-4 space-y-3">
-                    {ready && !line.done && (
+                    {ready && !done && (
                       <div className="flex items-center justify-between gap-3">
                         <p className="text-sm text-muted">
-                          You hit {workout.targetReps} reps on every set last time.
+                          You hit {repMax} reps on every set last time.
                         </p>
                         <button
                           type="button"
                           className={`${BUTTON} shrink-0`}
-                          onClick={() => setLine(index, { weightKg: heavier })}
+                          onClick={() => setSets(heavier)}
                         >
-                          Use {weightText({ ...line, weightKg: heavier })}
+                          Use {heavierText}
                         </button>
                       </div>
                     )}
-                    <NumberStepper
-                      label={`${info.isBodyweight ? "Added weight" : "Weight"} (${unit})`}
-                      value={fromKg(line.weightKg, unit)}
-                      step={step}
-                      min={0}
-                      max={2000}
-                      decimals
-                      onChange={(value) => setLine(index, { weightKg: toKg(value, unit) })}
-                    />
+                    {sets.length > 1 && (
+                      <Choice
+                        label="Weight and reps"
+                        options={[
+                          { value: "same", label: "Same for all sets" },
+                          { value: "each", label: "Each set" },
+                        ]}
+                        value={differ || setBySet ? "each" : "same"}
+                        onChange={(value) => {
+                          setSetBySet(value === "each");
+                          if (value === "same" && differ) setAll(sets[0]);
+                        }}
+                      />
+                    )}
                     <NumberStepper
                       label="Sets"
-                      value={line.sets}
+                      value={sets.length}
                       min={1}
                       max={50}
-                      onChange={(sets) => setLine(index, { sets })}
+                      onChange={(count) => setSets(resize(sets, count))}
                     />
-                    <NumberStepper
-                      label="Reps in each set"
-                      value={line.reps}
-                      min={1}
-                      max={999}
-                      onChange={(reps) => setLine(index, { reps })}
-                    />
-                    {!line.done && (
+                    {differ || setBySet ? (
+                      <ol className="space-y-2">
+                        {sets.map((set, i) => (
+                          <li key={i} className="flex items-center gap-2 text-sm">
+                            <span className="flex-1 whitespace-nowrap">Set {i + 1}</span>
+                            <NumberBox
+                              label={`Set ${i + 1} ${weightLabel.toLowerCase()}`}
+                              value={fromKg(set.weightKg, unit)}
+                              min={0}
+                              max={2000}
+                              decimals
+                              onChange={(value) => setOne(i, { weightKg: toKg(value, unit) })}
+                            />
+                            <span className="text-muted" aria-hidden>
+                              {unit}
+                            </span>
+                            <NumberBox
+                              label={`Set ${i + 1} reps`}
+                              value={set.reps}
+                              min={1}
+                              max={999}
+                              onChange={(reps) => setOne(i, { reps })}
+                            />
+                            <span className="text-muted" aria-hidden>
+                              reps
+                            </span>
+                          </li>
+                        ))}
+                      </ol>
+                    ) : (
+                      <>
+                        <NumberStepper
+                          label={weightLabel}
+                          value={fromKg(sets[0].weightKg, unit)}
+                          step={step}
+                          min={0}
+                          max={2000}
+                          decimals
+                          onChange={(value) => setAll({ weightKg: toKg(value, unit) })}
+                        />
+                        <NumberStepper
+                          label="Reps in each set"
+                          value={sets[0].reps}
+                          min={1}
+                          max={999}
+                          onChange={(reps) => setAll({ reps })}
+                        />
+                      </>
+                    )}
+                    {repMax !== null && (
+                      <p className="text-sm text-muted">Aim for {repsText(repMin, repMax)} reps a set.</p>
+                    )}
+                    {!done && (
                       <button
                         type="button"
                         className={`${PRIMARY} w-full`}
@@ -353,16 +443,7 @@ export default function WorkoutScreen({
                     <div className="flex items-center gap-2">
                       <button
                         type="button"
-                        className={BUTTON}
-                        onClick={() => {
-                          change({ lines: splice(lines, index + 1, 0, { ...line, done: false }) });
-                          openLine(index + 1);
-                        }}
-                      >
-                        <Plus size={16} aria-hidden /> Other weight
-                      </button>
-                      <button
-                        type="button"
+                        id="swap-button"
                         className={BUTTON}
                         aria-expanded={swapping}
                         onClick={() => setSwapping(!swapping)}
@@ -373,8 +454,8 @@ export default function WorkoutScreen({
                         type="button"
                         className="ml-auto h-11 px-2 text-sm font-medium text-danger"
                         onClick={() => {
-                          change({ lines: splice(lines, index, 1) });
-                          openLine(null);
+                          setEntries(splice(entries, index, 1));
+                          openEntry(null);
                         }}
                       >
                         {isPast ? "Remove" : "Skip"}
@@ -384,12 +465,16 @@ export default function WorkoutScreen({
                       <ExercisePicker
                         startOpen
                         id="swap-exercise"
-                        label={`Swap ${line.name} for`}
+                        label={`Swap ${name} for`}
                         names={exerciseNames}
-                        taken={lines.map((l) => l.name)}
-                        onPick={(name) => {
-                          change({ lines: splice(lines, index, 1, ...linesFor(name)) });
+                        taken={entries.map((e) => e.name)}
+                        onPick={(picked) => {
+                          setEntries(splice(entries, index, 1, entryFor(picked)));
                           setSwapping(false);
+                        }}
+                        onClose={() => {
+                          setSwapping(false);
+                          focusOn("swap-button");
                         }}
                       />
                     )}
@@ -402,15 +487,15 @@ export default function WorkoutScreen({
 
         <div className="mt-3 space-y-3">
           <ExercisePicker
-            key={lines.length === 0 ? "first" : "more"}
-            startOpen={lines.length === 0}
+            key={entries.length === 0 ? "first" : "more"}
+            startOpen={entries.length === 0}
             id="add-exercise"
             label="Add exercise"
             names={exerciseNames}
-            taken={lines.map((l) => l.name)}
+            taken={entries.map((e) => e.name)}
             onPick={(name) => {
-              change({ lines: [...lines, ...linesFor(name)] });
-              openLine(lines.length);
+              setEntries([...entries, entryFor(name)]);
+              openEntry(entries.length);
             }}
           />
           {workout.note || writingNote ? (
@@ -428,7 +513,7 @@ export default function WorkoutScreen({
               }}
             />
           ) : (
-            lines.length > 0 && (
+            entries.length > 0 && (
               <button
                 type="button"
                 className={`${LINK} min-h-11 text-sm`}
@@ -461,20 +546,21 @@ export default function WorkoutScreen({
         </Link>
       )}
 
-      {lines.length > 0 && (isPast ? status.state !== "idle" : !workout.finished || showStatus) && (
-        <div className={`${ACTION_BAR} mt-auto min-h-18`}>
+      {entries.length > 0 && (isPast ? status.state !== "idle" : !workout.finished || showStatus) && (
+        <div className={`${ACTION_BAR} mt-auto min-h-18 flex-wrap`}>
+          {!workout.finished && <RestTimer rest={rest} />}
           {!isPast && (
             <span className="absolute inset-x-0 -top-px h-0.5" aria-hidden>
               <span
                 className="block h-full bg-brand transition-[width] duration-400 ease-smooth"
-                style={{ width: `${(doneCount / lines.length) * 100}%` }}
+                style={{ width: `${(doneCount / entries.length) * 100}%` }}
               />
             </span>
           )}
           <p role="status" className={`flex-1 min-w-0 text-sm ${showStatus ? "text-danger" : "text-muted"}`}>
             {status.message ??
               [
-                !isPast && `${doneCount} of ${lines.length} done`,
+                !isPast && `${doneCount} of ${entries.length} done`,
                 status.state === "saving" && "Saving...",
                 status.state === "saved" && "Saved",
               ]
@@ -500,8 +586,9 @@ export default function WorkoutScreen({
                 disabled={doneCount === 0}
                 className={`${PRIMARY} shrink-0`}
                 onClick={() => {
-                  change({ finished: true });
-                  openLine(null);
+                  change({ finished: true, finishedAt: new Date().toISOString() });
+                  rest.stop();
+                  openEntry(null);
                   window.scrollTo({ top: 0 });
                   focusOn("finished");
                 }}
@@ -522,6 +609,7 @@ function focusOn(id: string) {
 }
 
 function toSave(workout: Workout): Workout {
-  const { id, splitDayId, dayName, localDate, note, finished, lines } = workout;
-  return { id, splitDayId, dayName, localDate, note, finished, lines };
+  const { id, splitDayId, dayName, localDate, note, finished, startedAt, finishedAt, plan, lines } =
+    workout;
+  return { id, splitDayId, dayName, localDate, note, finished, startedAt, finishedAt, plan, lines };
 }

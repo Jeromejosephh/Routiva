@@ -1,8 +1,14 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
+import { getToken } from "next-auth/jwt";
 
 export async function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
+
+  //the landing page is for new people, so anyone signed in goes to today's workout
+  if (pathname === "/" && (await isSignedIn(req))) {
+    return NextResponse.redirect(new URL("/dashboard", req.url));
+  }
 
   // Security headers
   const response = NextResponse.next();
@@ -34,9 +40,23 @@ export async function middleware(req: NextRequest) {
   return response;
 }
 
+async function isSignedIn(req: NextRequest): Promise<boolean> {
+  const token = await getToken({
+    req,
+    secret: process.env.AUTH_SECRET || process.env.NEXTAUTH_SECRET,
+    //the same names as in lib/auth.ts
+    cookieName:
+      process.env.NODE_ENV === "production"
+        ? "__Secure-next-auth.session-token"
+        : "next-auth.session-token",
+  }).catch(() => null);
+  return token !== null;
+}
+
 // Include sign-in and auth routes in the matcher
 export const config = {
   matcher: [
+    "/",
     "/api/:path*",
   ],
 };

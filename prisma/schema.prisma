@@ -20,6 +20,7 @@ model User {
   primaryColor         String  @default("blue")
   weightUnit           String  @default("kg") // "kg" | "lb", display only: weights are stored in kg
   toursSeen            String[] @default([]) // pages whose tutorial has been closed
+  restSeconds          Int      @default(120) // rest timer after ticking an exercise, 0 = off
   reminderDailyTime    String?
   reminderDailyEnabled Boolean @default(false)
   summaryWeeklyEnabled Boolean @default(false)
@@ -176,7 +177,7 @@ model SplitDay {
   name       String
   order      Int     @default(0)
   weekdays   Int[] // 0 = Sunday ... 6 = Saturday
-  targetReps Int? // reach this on every set, then add weight; null = no target
+  targetReps Int? // no longer used: rep ranges are on each exercise
   note       String?
 
   split     Split            @relation(fields: [splitId], references: [id], onDelete: Cascade)
@@ -195,6 +196,8 @@ model DayExercise {
   exerciseId String
   order      Int    @default(0)
   targetSets Int    @default(2)
+  repMin     Int? // e.g. 6 to 8. Reach repMax on every set, then add weight; null = no range
+  repMax     Int?
 
   splitDay SplitDay @relation(fields: [splitDayId], references: [id], onDelete: Cascade)
   exercise Exercise @relation(fields: [exerciseId], references: [id], onDelete: Cascade)
@@ -213,6 +216,7 @@ model WorkoutSession {
   note       String?
   startedAt  DateTime  @default(now())
   finishedAt DateTime?
+  plan       Json? // the routine day when this was last saved, to spot later edits
 
   user     User          @relation(fields: [userId], references: [id], onDelete: Cascade)
   splitDay SplitDay?     @relation(fields: [splitDayId], references: [id], onDelete: SetNull)

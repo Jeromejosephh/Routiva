@@ -1,5 +1,4 @@
 import { Check, ChevronDown, ChevronRight } from "lucide-react";
-import type { TourPage } from "@/lib/tours";
 
 export type TourStep = { page: string; title: string; text: string; example: React.ReactNode };
 
@@ -36,18 +35,19 @@ function Pills({ names, on }: { names: string[]; on: number[] }) {
   );
 }
 
-export const TOURS: Record<TourPage, TourStep[]> = {
+//in the order they're played from Settings
+export const TOURS = {
   today: [
     {
       page: "Today",
       title: "Tap an exercise to change it",
-      text: "Set your weight, sets and reps. 3×8 means 3 sets of 8 reps. Next time they're filled in for you.",
+      text: "Set your weight, sets and reps, or change each set. They're filled in for you next time.",
       example: <Lift name="Squat" weight="80kg" />,
     },
     {
       page: "Today",
       title: "Tap the circle when it's done",
-      text: "Your workout saves as you go. Tap Finish at the end.",
+      text: "It saves as you go and your rest timer starts. Tap Finish at the end.",
       example: (
         <div className="divide-y divide-line">
           <Lift name="Squat" weight="80kg" done />
@@ -58,7 +58,7 @@ export const TOURS: Record<TourPage, TourStep[]> = {
     {
       page: "Today",
       title: "Know when to lift heavier",
-      text: "Hit your rep goal on every set and we'll suggest your next weight.",
+      text: "Hit the top of your rep range on every set and we'll suggest your next weight.",
       example: <Lift name="Squat" weight="80kg" tryNext="82.5kg" />,
     },
   ],
@@ -72,11 +72,11 @@ export const TOURS: Record<TourPage, TourStep[]> = {
     {
       page: "Routine",
       title: "Make it yours",
-      text: "Tap an exercise to change its sets, swap it or remove it.",
+      text: "Tap an exercise to change its sets and reps, swap it or remove it. 3 × 6–8 means 3 sets of 6 to 8 reps.",
       example: (
         <div className="flex min-h-14 items-center gap-3">
           <span className="flex-1 font-medium">Bench Press</span>
-          <span className="text-sm text-muted">3 sets</span>
+          <span className="text-sm text-muted">3 × 6–8</span>
           <ChevronDown size={18} className="text-muted" />
         </div>
       ),
@@ -143,12 +143,4 @@ export const TOURS: Record<TourPage, TourStep[]> = {
       ),
     },
   ],
-  settings: [
-    {
-      page: "Settings",
-      title: "Use kg or lb",
-      text: "Switch any time and your past workouts change too.",
-      example: <Pills names={["kg", "lb"]} on={[0]} />,
-    },
-  ],
-};
+} satisfies Record<string, TourStep[]>;

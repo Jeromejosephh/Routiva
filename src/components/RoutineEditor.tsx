@@ -7,8 +7,15 @@ import { saveRoutine } from "@/app/(app)/routine/actions";
 import Expand from "@/components/Expand";
 import ExercisePicker from "@/components/ExercisePicker";
 import NumberStepper from "@/components/NumberStepper";
-import { ACTION_BAR, BUTTON, CARD, FIELD, ON, PRIMARY } from "@/components/styles";
-import { emptyDay, type Routine, type RoutineDay } from "@/lib/routine";
+import { ACTION_BAR, BUTTON, CARD, FIELD, LINK, ON, PRIMARY } from "@/components/styles";
+import {
+  DEFAULT_REPS,
+  emptyDay,
+  planText,
+  type Routine,
+  type RoutineDay,
+  type RoutineExercise,
+} from "@/lib/routine";
 import { toast } from "@/lib/toast";
 
 //Monday first, using JavaScript's day numbers (0 = Sunday)
@@ -231,7 +238,7 @@ function DayEditor({
                 >
                   <span className="flex-1 min-w-0 break-words font-medium">{exercise.name}</span>
                   <span className="shrink-0 text-sm text-muted tabular-nums">
-                    {exercise.targetSets} {exercise.targetSets === 1 ? "set" : "sets"}
+                    {planText(exercise)}
                   </span>
                   <ChevronDown
                     size={18}
@@ -248,6 +255,7 @@ function DayEditor({
                       max={20}
                       onChange={(targetSets) => updateRow(index, { targetSets })}
                     />
+                    <RepRange exercise={exercise} onChange={(range) => updateRow(index, range)} />
                     <div className="flex items-center gap-2">
                       <button
                         type="button"
@@ -269,6 +277,7 @@ function DayEditor({
                       </button>
                       <button
                         type="button"
+                        id="swap-button"
                         className={BUTTON}
                         aria-expanded={swapping}
                         onClick={() => setSwapping(!swapping)}
@@ -297,6 +306,10 @@ function DayEditor({
                           updateRow(index, { name });
                           setSwapping(false);
                         }}
+                        onClose={() => {
+                          setSwapping(false);
+                          requestAnimationFrame(() => document.getElementById("swap-button")?.focus());
+                        }}
                       />
                     )}
                   </div>
@@ -313,7 +326,7 @@ function DayEditor({
             label="Add exercise"
             names={exerciseNames}
             taken={exercises.map((e) => e.name)}
-            onPick={(name) => setExercises([...exercises, { name, targetSets: 2 }])}
+            onPick={(name) => setExercises([...exercises, { name, targetSets: 2, ...DEFAULT_REPS }])}
           />
         )}
       </section>
@@ -368,27 +381,6 @@ function DayEditor({
           </div>
 
           <div>
-            <label htmlFor="target-reps" className="block text-sm font-medium">
-              Rep goal
-            </label>
-            <p id="target-reps-help" className="text-sm text-muted">
-              Reach it on every set and we&apos;ll suggest more weight.
-            </p>
-            <input
-              id="target-reps"
-              className={`${FIELD} mt-2`}
-              inputMode="numeric"
-              placeholder="None"
-              aria-describedby="target-reps-help"
-              value={day.targetReps ?? ""}
-              onChange={(e) => {
-                const digits = e.target.value.replace(/\D/g, "").slice(0, 3);
-                onChange({ targetReps: digits ? Number(digits) : null });
-              }}
-            />
-          </div>
-
-          <div>
             <label htmlFor="day-note" className="block text-sm font-medium mb-2">
               Reminder to yourself
             </label>
@@ -405,6 +397,51 @@ function DayEditor({
           {actions}
         </div>
       </details>
+    </>
+  );
+}
+
+//reach the highest on every set and Today suggests more weight
+function RepRange({
+  exercise: { repMin, repMax },
+  onChange,
+}: {
+  exercise: RoutineExercise;
+  onChange: (range: Pick<RoutineExercise, "repMin" | "repMax">) => void;
+}) {
+  if (repMin === null || repMax === null) {
+    return (
+      <button type="button" className={`${LINK} min-h-11 text-sm`} onClick={() => onChange(DEFAULT_REPS)}>
+        Add a rep range
+      </button>
+    );
+  }
+  return (
+    <>
+      <NumberStepper
+        label="Lowest reps"
+        value={repMin}
+        min={1}
+        max={100}
+        onChange={(low) => onChange({ repMin: low, repMax: Math.max(low, repMax) })}
+      />
+      <NumberStepper
+        label="Highest reps"
+        value={repMax}
+        min={repMin}
+        max={100}
+        onChange={(high) => onChange({ repMin, repMax: high })}
+      />
+      <div className="flex items-center justify-between gap-4 text-sm">
+        <p className="text-muted">Hit the highest on every set and we&apos;ll suggest more weight.</p>
+        <button
+          type="button"
+          className={`${LINK} min-h-11 shrink-0`}
+          onClick={() => onChange({ repMin: null, repMax: null })}
+        >
+          No range
+        </button>
+      </div>
     </>
   );
 }
