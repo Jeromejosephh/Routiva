@@ -19,6 +19,8 @@ Things to try by hand on a real phone. The logic is covered by `pnpm test:ci`.
 
 ## Routine
 - [ ] Start from a template, rename a day, reorder and save
+- [ ] Paste a routine from Notes, check it, save, and see the weights on Today
+- [ ] Paste into a routine you already have: same-named days are replaced and history stays
 - [ ] Past workouts stay the same after the routine changes
 
 ## History and progress

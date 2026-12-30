@@ -13,7 +13,7 @@ A free gym routine tracker that's as quick as typing your workout into Notes.
 ## What it does
 
 - **No sign-up needed to try it:** log a workout first, and it's kept if you make an account.
-- **Any routine:** build your own, start from a template, or just log today.
+- **Any routine:** build your own, start from a template, paste one from your notes, or just log today.
 - **Quick logging:** last time's weight, sets and reps are filled in. Tap the circle if it was the same, or tap the row to change it.
 - **What to try next:** set a rep range like 6–8, and Routiva suggests one more rep each time, then more weight once you hit the top on every set.
 - **Every set counts:** log the same numbers for all sets, or different ones for each.
@@ -35,6 +35,7 @@ Next.js 15 (App Router), TypeScript, Tailwind CSS v4, Prisma, PostgreSQL (Neon),
 - **Local dates:** each workout is saved under the user's own calendar date, not UTC.
 - **Plans and logs are separate:** changing a routine never changes past workouts.
 - **Patchy signal:** changes to an open workout are kept on the device and retried until they save. A service worker (`public/sw.js`) keeps a copy of today's page, so it opens without a connection.
+- **Pasted notes** are read on the device by plain rules (`src/lib/read-notes.ts`), with no AI, and nothing saves until it has been checked.
 - **Weights** are stored in kg and shown in kg or lb.
 
 ## Run it yourself

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, useTransition } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ChevronDown, Plus } from "lucide-react";
 import { saveRoutine } from "@/app/(app)/routine/actions";
@@ -12,11 +13,13 @@ import {
   DEFAULT_REPS,
   emptyDay,
   planText,
+  type OneSet,
   type Routine,
   type RoutineDay,
   type RoutineExercise,
 } from "@/lib/routine";
 import { toast } from "@/lib/toast";
+import { describeSets, fromKg, resize, stepFor, toKg, type WeightUnit } from "@/lib/workout";
 
 //Monday first, using JavaScript's day numbers (0 = Sunday)
 const WEEKDAYS = [
@@ -41,15 +44,17 @@ export default function RoutineEditor({
   start,
   isNew,
   exerciseNames,
+  fromNotes,
 }: {
   start: Routine;
   isNew: boolean; //picked just now and not saved yet
   exerciseNames: string[];
+  fromNotes?: { unit: WeightUnit; summary: React.ReactNode }; //just read, so there are things to check
 }) {
   const router = useRouter();
   const [routine, setRoutine] = useState(start);
   const [dayIndex, setDayIndex] = useState(0);
-  const [edited, setEdited] = useState(false);
+  const [edited, setEdited] = useState(fromNotes !== undefined);
   const [error, setError] = useState("");
   const [saving, startSaving] = useTransition();
 
@@ -101,7 +106,7 @@ export default function RoutineEditor({
       }));
       if (result.error) return setError(result.error);
       setEdited(false);
-      if (isNew) router.push("/dashboard");
+      if (isNew || fromNotes) router.push("/dashboard");
       else toast({ message: "Routine saved", variant: "success" });
     });
   }
@@ -110,6 +115,7 @@ export default function RoutineEditor({
     <div className="flex-1 flex flex-col">
     <fieldset disabled={saving} className="contents">
     <div className="flex-1 flex flex-col gap-4">
+      {fromNotes?.summary}
       <div className="flex flex-wrap gap-2" role="group" aria-label="Days">
         {routine.days.map((d, i) => (
           <button
@@ -141,6 +147,7 @@ export default function RoutineEditor({
           key={day.id}
           day={day}
           exerciseNames={exerciseNames}
+          startUnit={fromNotes?.unit}
           onChange={setDay}
           actions={
             <div className="flex items-center gap-2">
@@ -178,6 +185,12 @@ export default function RoutineEditor({
         />
       )}
 
+      {!isNew && !fromNotes && !edited && (
+        <Link href="/routine?start=paste" className={`${LINK} min-h-11 self-start inline-flex items-center text-sm`}>
+          Paste days from Notes
+        </Link>
+      )}
+
       {(isNew || edited) && (
         <div className={`${ACTION_BAR} mt-auto flex-wrap`}>
           <p role="alert" className="w-full text-sm text-danger empty:hidden">
@@ -197,11 +210,13 @@ export default function RoutineEditor({
 function DayEditor({
   day,
   exerciseNames,
+  startUnit,
   onChange,
   actions,
 }: {
   day: RoutineDay;
   exerciseNames: string[];
+  startUnit?: WeightUnit; //only while checking pasted notes: later, their workouts hold the weights
   onChange: (changes: Partial<RoutineDay>) => void;
   actions: React.ReactNode;
 }) {
@@ -236,7 +251,12 @@ function DayEditor({
                   aria-expanded={openRow === index}
                   onClick={() => toggleRow(index)}
                 >
-                  <span className="flex-1 min-w-0 break-words font-medium">{exercise.name}</span>
+                  <span className="flex-1 min-w-0 break-words font-medium">
+                    {exercise.name}
+                    {startUnit && exercise.start && (
+                      <span className="block text-sm font-normal text-muted">{startText(resize(exercise.start, exercise.targetSets), startUnit)}</span>
+                    )}
+                  </span>
                   <span className="shrink-0 text-sm text-muted tabular-nums">
                     {planText(exercise)}
                   </span>
@@ -255,6 +275,24 @@ function DayEditor({
                       max={20}
                       onChange={(targetSets) => updateRow(index, { targetSets })}
                     />
+                    {startUnit && (
+                      <NumberStepper
+                        label={`Starting weight (${startUnit})`}
+                        value={fromKg(Math.max(0, ...(exercise.start ?? []).map((set) => set.weightKg)), startUnit)}
+                        min={0}
+                        max={fromKg(2000, startUnit)}
+                        step={stepFor(2.5, startUnit)}
+                        decimals
+                        onChange={(weight) =>
+                          updateRow(index, {
+                            start: (exercise.start ?? [{ reps: exercise.repMin ?? 8 }]).map((set) => ({
+                              reps: set.reps,
+                              weightKg: toKg(weight, startUnit),
+                            })),
+                          })
+                        }
+                      />
+                    )}
                     <RepRange exercise={exercise} onChange={(range) => updateRow(index, range)} />
                     <div className="flex items-center gap-2">
                       <button
@@ -303,7 +341,7 @@ function DayEditor({
                         names={exerciseNames}
                         taken={exercises.map((e) => e.name)}
                         onPick={(name) => {
-                          updateRow(index, { name });
+                          updateRow(index, { name, start: undefined });
                           setSwapping(false);
                         }}
                         onClose={() => {
@@ -399,6 +437,11 @@ function DayEditor({
       </details>
     </>
   );
+}
+
+function startText(start: OneSet[], unit: WeightUnit): string {
+  const { weight, reps } = describeSets(start, false, unit);
+  return start.some((set) => set.weightKg > 0) ? `Starts at ${weight}, ${reps}` : `Starts at ${reps}`;
 }
 
 //reach the highest on every set and Today suggests more weight

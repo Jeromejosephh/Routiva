@@ -1,10 +1,10 @@
 import { z } from "zod";
 import { toLocalDate } from "@/lib/local-date";
-import { exerciseName, type RoutineExercise } from "@/lib/routine";
+import { exerciseName, type OneSet, type RoutineExercise } from "@/lib/routine";
 
 export type WeightUnit = "kg" | "lb";
 export type WorkoutSet = { weightKg: number; sets: number; reps: number };
-export type OneSet = { weightKg: number; reps: number };
+export type { OneSet };
 
 //how much one tap of + adds. Pounds use double, which matches real plates
 export const WEIGHT_STEPS = [1, 1.25, 2.5, 5] as const;
@@ -316,7 +316,11 @@ export function buildWorkout(
   const fresh = plan.flatMap((item) => {
     const { name, sets, reps } = item;
     const last = previous[name.toLowerCase()];
-    if (!last) return [{ name, weightKg: 0, sets, reps, done: false }];
+    if (!last) {
+      //never done here: begin with what their notes said
+      const start = find(exercises, name)?.start ?? [{ weightKg: 0, reps }];
+      return toLines([{ name, done: false, sets: resize(start, sets) }]);
+    }
     return follow(
       last.map((set) => ({ name, ...set, done: false })),
       askedFor[name.toLowerCase()],

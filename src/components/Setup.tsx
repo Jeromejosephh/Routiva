@@ -6,6 +6,7 @@ import { TEMPLATES } from "@/lib/routine";
 //the first thing a new person sees
 export default function Setup({ canSkip = false }: { canSkip?: boolean }) {
   const choices = [
+    { id: "paste", name: "Paste from Notes", summary: "Already have it written down? We'll read it" },
     ...TEMPLATES.map(({ id, name, summary }) => ({ id, name, summary })),
     { id: "own", name: "Build my own", summary: "Start with an empty day" },
   ];

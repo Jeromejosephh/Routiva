@@ -200,6 +200,7 @@ model DayExercise {
   targetSets Int    @default(2)
   repMin     Int? // e.g. 6 to 8. Reach repMax on every set, then add weight; null = no range
   repMax     Int?
+  startSets  Json? // [{ weightKg, reps }] from pasted notes, used until it's been done once
 
   splitDay SplitDay @relation(fields: [splitDayId], references: [id], onDelete: Cascade)
   exercise Exercise @relation(fields: [exerciseId], references: [id], onDelete: Cascade)

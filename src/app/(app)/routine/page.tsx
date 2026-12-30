@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
+import PasteRoutine from "@/components/PasteRoutine";
 import RoutineEditor from "@/components/RoutineEditor";
 import Setup from "@/components/Setup";
 import { requireUser } from "@/lib/auth-helpers";
 import { prisma } from "@/lib/db";
 import { STARTER_EXERCISES } from "@/lib/exercises";
-import { emptyDay, findTemplate, routineFromTemplate, type Routine } from "@/lib/routine";
+import { emptyDay, findTemplate, fromStored, newRoutine, routineFromTemplate, type Routine } from "@/lib/routine";
 
 export const metadata: Metadata = {
   title: "Routine",
@@ -14,8 +15,8 @@ export const metadata: Metadata = {
 
 const newId = () => crypto.randomUUID();
 
-function newRoutine(start: string | undefined): Routine | null {
-  if (start === "own") return { id: newId(), name: "My routine", days: [emptyDay(newId(), "Day 1")] };
+function startingRoutine(start: string | undefined): Routine | null {
+  if (start === "own") return newRoutine(newId(), [emptyDay(newId(), "Day 1")]);
   const template = findTemplate(start);
   return template ? routineFromTemplate(template, newId) : null;
 }
@@ -63,16 +64,21 @@ export default async function RoutinePage({
       name: day.name,
       weekdays: day.weekdays,
       note: day.note ?? "",
-      exercises: day.exercises.map((e) => ({
-        name: e.exercise.name,
-        targetSets: e.targetSets,
-        repMin: e.repMin,
-        repMax: e.repMax,
-      })),
+      exercises: day.exercises.map(fromStored),
     })),
   };
   const { start } = await searchParams;
-  const routine = saved ?? newRoutine(start);
+  const exerciseNames = [...own, ...starters];
+  if (start === "paste") {
+    return (
+      <PasteRoutine
+        saved={saved}
+        exerciseNames={exerciseNames}
+        unit={user.weightUnit === "lb" ? "lb" : "kg"}
+      />
+    );
+  }
+  const routine = saved ?? startingRoutine(start);
   if (!routine) return <Setup />;
 
   return (
@@ -80,7 +86,7 @@ export default async function RoutinePage({
       key={saved ? "saved" : start}
       start={routine}
       isNew={!saved}
-      exerciseNames={[...own, ...starters]}
+      exerciseNames={exerciseNames}
     />
   );
 }

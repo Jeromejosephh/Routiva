@@ -7,7 +7,7 @@ import TodayWorkout from "@/components/TodayWorkout";
 import { requireUser } from "@/lib/auth-helpers";
 import { prisma } from "@/lib/db";
 import { isValidTimeZone, toLocalDate } from "@/lib/local-date";
-import { needsSetup } from "@/lib/routine";
+import { fromStored, needsSetup } from "@/lib/routine";
 import { buildToday } from "@/lib/today";
 import type { PlannedDay } from "@/lib/workout";
 import { findBests, findExerciseOptions, findWorkouts } from "@/lib/workout-queries";
@@ -58,12 +58,7 @@ export default async function TodayPage({
     name: day.name,
     weekdays: day.weekdays,
     note: day.note,
-    exercises: day.exercises.map((e) => ({
-      name: e.exercise.name,
-      targetSets: e.targetSets,
-      repMin: e.repMin,
-      repMax: e.repMax,
-    })),
+    exercises: day.exercises.map(fromStored),
   }));
 
   const sync = (

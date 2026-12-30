@@ -13,12 +13,25 @@ export const exerciseName = text.pipe(
 
 const reps = z.number().int().min(1, "Reps start at 1").max(100, "Reps can be up to 100").nullable();
 
+//what someone could already do before they had any workouts here
+const startSchema = z
+  .array(
+    z.object({
+      weightKg: z.number().min(0, "Weight can't be below 0").max(2000, "That weight is too high"),
+      reps: z.number().int().min(1).max(100),
+    })
+  )
+  .min(1)
+  .max(20);
+export type OneSet = z.infer<typeof startSchema>[number];
+
 const exerciseSchema = z
   .object({
     name: exerciseName,
     targetSets: z.number().int().min(1).max(20),
     repMin: reps,
     repMax: reps,
+    start: startSchema.optional(),
   })
   .superRefine(({ name, repMin, repMax }, ctx) => {
     if ((repMin === null) !== (repMax === null)) {
@@ -70,6 +83,8 @@ export type RoutineDay = Routine["days"][number];
 export type RoutineExercise = RoutineDay["exercises"][number];
 
 export const DEFAULT_REPS = { repMin: 6, repMax: 8 };
+
+export const newRoutine = (id: string, days: RoutineDay[]): Routine => ({ id, name: "My routine", days });
 
 export function repsText(repMin: number | null, repMax: number | null): string {
   if (repMin === null || repMax === null) return "";
@@ -198,6 +213,42 @@ export function exerciseMatcher(
   return { idFor, newExercises };
 }
 
+//as it's stored, ready for the app
+export function fromStored(stored: {
+  targetSets: number;
+  repMin: number | null;
+  repMax: number | null;
+  startSets: unknown;
+  exercise: { name: string };
+}): RoutineExercise {
+  return {
+    name: stored.exercise.name,
+    targetSets: stored.targetSets,
+    repMin: stored.repMin,
+    repMax: stored.repMax,
+    start: startSchema.safeParse(stored.startSets).data,
+  };
+}
+
+//days read from notes take the place of ones with the same name, which keeps past workouts linked
+export function mergeDays(routine: Routine, days: RoutineDay[]): Routine {
+  const merged = [...routine.days];
+  for (const day of days) {
+    const index = merged.findIndex((d) => d.name.toLowerCase() === day.name.toLowerCase());
+    if (index === -1) merged.push(day);
+    else {
+      const old = merged[index];
+      merged[index] = {
+        ...day,
+        id: old.id,
+        weekdays: day.weekdays.length ? day.weekdays : old.weekdays,
+        note: day.note || old.note,
+      };
+    }
+  }
+  return { ...routine, days: merged };
+}
+
 //works out the database changes, keeping day ids so past workouts stay linked
 export function planRoutineSave(
   routine: Routine,
@@ -208,13 +259,14 @@ export function planRoutineSave(
   const { idFor, newExercises } = exerciseMatcher(existingExercises, newId);
 
   const dayExercises = routine.days.flatMap((day) =>
-    day.exercises.map(({ name, targetSets, repMin, repMax }, order) => ({
+    day.exercises.map(({ name, targetSets, repMin, repMax, start }, order) => ({
       splitDayId: day.id,
       exerciseId: idFor(name),
       order,
       targetSets,
       repMin,
       repMax,
+      startSets: start,
     }))
   );
 

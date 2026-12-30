@@ -68,7 +68,7 @@ export async function GET() {
               note: true,
               exercises: {
                 orderBy: { order: 'asc' },
-                select: { targetSets: true, repMin: true, repMax: true, exercise: { select: { name: true } } },
+                select: { targetSets: true, repMin: true, repMax: true, startSets: true, exercise: { select: { name: true } } },
               },
             },
           },
