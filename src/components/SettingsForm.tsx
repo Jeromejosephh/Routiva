@@ -33,7 +33,7 @@ export default function SettingsForm({ userSettings, timeZones }: SettingsFormPr
   }
 
   return (
-    <form action={handleSubmit} className="border rounded-lg p-6 backdrop-blur-sm bg-gray-200 dark:bg-gray-800/80">
+    <form action={handleSubmit} className="border rounded-lg p-6 backdrop-blur-sm bg-gray-800/80">
       <h2 className="text-lg font-semibold mb-4">Preferences</h2>
 
       <div className="space-y-4">
@@ -45,7 +45,7 @@ export default function SettingsForm({ userSettings, timeZones }: SettingsFormPr
             id="timezone"
             name="timezone"
             defaultValue={userSettings?.timezone || "UTC"}
-            className="w-full border rounded px-3 py-2 bg-white dark:bg-gray-700 text-gray-900 dark:text-white border-gray-300 dark:border-gray-600"
+            className="w-full border rounded px-3 py-2 bg-gray-700 text-gray-900 dark:text-white border-gray-300 dark:border-gray-600"
           >
             {timeZones.map((zone) => (
               <option key={zone} value={zone}>

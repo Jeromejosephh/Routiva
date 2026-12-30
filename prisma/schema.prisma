@@ -164,7 +164,7 @@ model SplitDay {
   name       String
   order      Int     @default(0)
   weekdays   Int[] // 0 = Sunday ... 6 = Saturday
-  targetReps Int     @default(8) // reach this on every set, then add weight
+  targetReps Int? // reach this on every set, then add weight; null = no target
   note       String?
 
   split     Split            @relation(fields: [splitId], references: [id], onDelete: Cascade)
@@ -183,7 +183,6 @@ model DayExercise {
   exerciseId String
   order      Int    @default(0)
   targetSets Int    @default(2)
-  targetReps Int? // overrides the day's target
 
   splitDay SplitDay @relation(fields: [splitDayId], references: [id], onDelete: Cascade)
   exercise Exercise @relation(fields: [exerciseId], references: [id], onDelete: Cascade)

@@ -560,11 +560,6 @@ export function ThemeProvider({
     try { localStorage.setItem('wallpaperDark', key); } catch {}
   };
 
-  // Don't render until mounted to prevent hydration mismatch
-  if (!mounted) {
-    return <div style={{ visibility: 'hidden' }}>{children}</div>;
-  }
-
   return (
     <ThemeContext.Provider 
       value={{ 
@@ -579,7 +574,8 @@ export function ThemeProvider({
         setWallpaperDark: handleSetWallpaperDark,
       }}
     >
-      {children}
+      {/* Stay hidden until mounted so the wrong theme never flashes */}
+      <div style={mounted ? undefined : { visibility: 'hidden' }}>{children}</div>
     </ThemeContext.Provider>
   );
 }

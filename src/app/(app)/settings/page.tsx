@@ -36,11 +36,11 @@ export default async function SettingsPage() {
     <div className="space-y-6">
       <h1 className="text-2xl font-semibold text-center">Settings</h1>
 
-      <div className="border rounded-lg p-6 backdrop-blur-sm bg-gray-200 dark:bg-gray-800/80">
+      <div className="border rounded-lg p-6 backdrop-blur-sm bg-gray-800/80">
         <ThemeSettings />
       </div>
 
-      <div className="border rounded-lg p-6 backdrop-blur-sm bg-gray-200 dark:bg-gray-800/80">
+      <div className="border rounded-lg p-6 backdrop-blur-sm bg-gray-800/80">
         <h2 className="text-lg font-semibold mb-4">Account Information</h2>
         <div className="space-y-2 text-sm">
           <div className="flex justify-between">
@@ -63,7 +63,7 @@ export default async function SettingsPage() {
 
       <DataManagementSection />
 
-      <div className="border rounded-lg p-6 backdrop-blur-sm bg-gray-200 dark:bg-gray-800/80">
+      <div className="border rounded-lg p-6 backdrop-blur-sm bg-gray-800/80">
         <h2 className="text-lg font-semibold mb-4">About Routiva</h2>
         <div className="space-y-2 text-sm text-white">
           <p>Version: 1.0.0</p>

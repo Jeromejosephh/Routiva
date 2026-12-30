@@ -1,0 +1,182 @@
+import { z } from "zod";
+import { STARTER_EXERCISES } from "@/lib/exercises";
+
+const id = z.string().min(1).max(40);
+const text = z.string().transform((s) => s.trim().replace(/\s+/g, " "));
+
+const daySchema = z
+  .object({
+    id,
+    name: text.pipe(
+      z.string().min(1, "Give every day a name").max(30, "Day names can be up to 30 characters")
+    ),
+    weekdays: z.array(z.number().int().min(0).max(6)).max(7),
+    targetReps: z
+      .number("Rep targets must be a number")
+      .int("Rep targets must be a whole number")
+      .min(1, "Rep targets start at 1")
+      .max(100, "Rep targets can be up to 100")
+      .nullable(),
+    note: z.string().trim().max(200, "Notes can be up to 200 characters"),
+    exercises: z
+      .array(
+        z.object({
+          name: text.pipe(
+            z
+              .string()
+              .min(1, "Give every exercise a name")
+              .max(60, "Exercise names can be up to 60 characters")
+          ),
+          targetSets: z.number().int().min(1).max(20),
+        })
+      )
+      .max(30, "A day can have up to 30 exercises"),
+  })
+  .superRefine((day, ctx) => {
+    const seen = new Set<string>();
+    for (const { name } of day.exercises) {
+      const key = name.toLowerCase();
+      if (seen.has(key)) {
+        ctx.addIssue({ code: "custom", message: `${name} is on ${day.name} twice` });
+      }
+      seen.add(key);
+    }
+  });
+
+export const routineSchema = z.object({
+  id,
+  name: text.pipe(
+    z.string().min(1, "Give your routine a name").max(50, "Routine names can be up to 50 characters")
+  ),
+  days: z
+    .array(daySchema)
+    .min(1, "Add at least one day")
+    .max(14, "A routine can have up to 14 days"),
+});
+
+export type Routine = z.infer<typeof routineSchema>;
+export type RoutineDay = Routine["days"][number];
+
+export function emptyDay(id: string, name: string): RoutineDay {
+  return { id, name, weekdays: [], targetReps: null, note: "", exercises: [] };
+}
+
+type Template = {
+  name: string;
+  summary: string;
+  days: { name: string; exercises: string[] }[];
+};
+
+const push = {
+  name: "Push",
+  exercises: ["Bench Press", "Incline Dumbbell Press", "Dumbbell Shoulder Press", "Lateral Raise", "Triceps Pushdown"],
+};
+const pull = {
+  name: "Pull",
+  exercises: ["Pull-ups", "Lat Pulldown", "Seated Cable Row", "Rear Delt Fly", "Bicep Curl"],
+};
+const legs = {
+  name: "Legs",
+  exercises: ["Back Squat", "Romanian Deadlift", "Leg Extension", "Leg Curl", "Calf Raise"],
+};
+const upper = {
+  name: "Upper",
+  exercises: ["Bench Press", "Barbell Row", "Dumbbell Shoulder Press", "Lat Pulldown", "Bicep Curl", "Triceps Pushdown"],
+};
+const lower = {
+  name: "Lower",
+  exercises: ["Leg Press", "Leg Curl", "Hip Thrust", "Leg Extension", "Calf Raise"],
+};
+
+export const TEMPLATES: Template[] = [
+  {
+    name: "Full body",
+    summary: "3 days",
+    days: [
+      { name: "Day A", exercises: ["Back Squat", "Bench Press", "Barbell Row", "Lateral Raise"] },
+      { name: "Day B", exercises: ["Deadlift", "Overhead Press", "Lat Pulldown", "Leg Curl"] },
+      { name: "Day C", exercises: ["Leg Press", "Incline Dumbbell Press", "Seated Cable Row", "Bicep Curl"] },
+    ],
+  },
+  { name: "Upper / Lower", summary: "2 days, repeated", days: [upper, lower] },
+  { name: "Push / Pull / Legs", summary: "3 days", days: [push, pull, legs] },
+  {
+    name: "Push / Pull / Legs + Upper / Lower",
+    summary: "5 days",
+    days: [push, pull, legs, upper, lower],
+  },
+];
+
+export function routineFromTemplate(template: Template, newId: () => string): Routine {
+  return {
+    id: newId(),
+    name: template.name,
+    days: template.days.map((day) => ({
+      ...emptyDay(newId(), day.name),
+      targetReps: 8,
+      exercises: day.exercises.map((name) => ({ name, targetSets: 2 })),
+    })),
+  };
+}
+
+export function findExercises(query: string, names: string[], limit = 6): string[] {
+  const search = query.trim().toLowerCase();
+  if (!search) return [];
+  const words = search.split(/\s+/);
+  const matches = names.filter((name) =>
+    words.every((word) => name.toLowerCase().includes(word))
+  );
+  const startsWith = (name: string) => name.toLowerCase().startsWith(search);
+  return [
+    ...matches.filter(startsWith),
+    ...matches.filter((name) => !startsWith(name)),
+  ].slice(0, limit);
+}
+
+//works out the database changes, keeping day ids so past workouts stay linked
+export function planRoutineSave(
+  routine: Routine,
+  existingDayIds: string[],
+  existingExercises: { id: string; name: string }[],
+  newId: () => string
+) {
+  const exerciseIds = new Map(
+    existingExercises.map((e) => [e.name.toLowerCase(), e.id])
+  );
+  const bodyweight = new Set(
+    STARTER_EXERCISES.filter((e) => e.isBodyweight).map((e) => e.name.toLowerCase())
+  );
+  const newExercises: { id: string; name: string; isBodyweight: boolean }[] = [];
+
+  const dayExercises = routine.days.flatMap((day) =>
+    day.exercises.map(({ name, targetSets }, order) => {
+      const key = name.toLowerCase();
+      let exerciseId = exerciseIds.get(key);
+      if (!exerciseId) {
+        exerciseId = newId();
+        exerciseIds.set(key, exerciseId);
+        newExercises.push({ id: exerciseId, name, isBodyweight: bodyweight.has(key) });
+      }
+      return { splitDayId: day.id, exerciseId, order, targetSets };
+    })
+  );
+
+  const days = routine.days.map((day, order) => ({
+    id: day.id,
+    name: day.name,
+    order,
+    weekdays: day.weekdays,
+    targetReps: day.targetReps,
+    note: day.note || null,
+  }));
+  const existing = new Set(existingDayIds);
+  const kept = new Set(days.map((d) => d.id));
+
+  return {
+    newExercises,
+    dayExercises,
+    daysToCreate: days.filter((d) => !existing.has(d.id)),
+    daysToUpdate: days.filter((d) => existing.has(d.id)),
+    dayIdsToDelete: existingDayIds.filter((dayId) => !kept.has(dayId)),
+  };
+}
