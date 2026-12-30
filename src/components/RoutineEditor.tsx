@@ -1,12 +1,14 @@
 "use client";
 
 import { useEffect, useState, useTransition } from "react";
+import Link from "next/link";
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Minus, Plus, Trash2 } from "lucide-react";
 import { saveRoutine } from "@/app/(app)/routine/actions";
+import ExercisePicker from "@/components/ExercisePicker";
 import { useThemeClasses } from "@/components/ThemeProvider";
+import { BUTTON, CARD, FIELD } from "@/components/styles";
 import {
   emptyDay,
-  findExercises,
   routineFromTemplate,
   TEMPLATES,
   type Routine,
@@ -14,10 +16,6 @@ import {
 } from "@/lib/routine";
 import { toast } from "@/lib/toast";
 
-const CARD = "border rounded-lg p-4 bg-gray-800/80";
-const FIELD = "w-full h-11 border rounded px-3 bg-gray-900 placeholder:text-gray-400!";
-const BUTTON =
-  "h-11 min-w-11 px-3 border rounded inline-flex items-center justify-center gap-2 text-sm hover:bg-gray-700 disabled:opacity-40";
 //Monday first, using JavaScript's day numbers (0 = Sunday)
 const WEEKDAYS = [
   [1, "Mon"],
@@ -240,6 +238,14 @@ function StartChoice({ onStart }: { onStart: (routine: Routine) => void }) {
           ))}
         </ul>
       </section>
+
+      <section className={`${CARD} space-y-3`}>
+        <h2 className="font-semibold">Just log today</h2>
+        <p className="text-sm">No plan needed. You can turn it into a routine afterwards.</p>
+        <Link href="/dashboard" className={BUTTON}>
+          Go to Today
+        </Link>
+      </section>
     </div>
   );
 }
@@ -454,83 +460,5 @@ function DayEditor({
 
       <div className="flex gap-2">{actions}</div>
     </section>
-  );
-}
-
-function ExercisePicker({
-  id,
-  label,
-  names,
-  taken,
-  onPick,
-}: {
-  id: string;
-  label: string;
-  names: string[];
-  taken: string[];
-  onPick: (name: string) => void;
-}) {
-  const [query, setQuery] = useState("");
-  const typed = query.trim().replace(/\s+/g, " ");
-  const same = (a: string) => (b: string) => a.toLowerCase() === b.toLowerCase();
-  const isTaken = (name: string) => taken.some(same(name));
-  const options = findExercises(typed, names.filter((name) => !isTaken(name)));
-  const canCreate = typed !== "" && !isTaken(typed) && !names.some(same(typed));
-
-  function pick(name: string) {
-    onPick(name);
-    setQuery("");
-  }
-
-  return (
-    <div>
-      <label htmlFor={id} className="block text-sm mb-1">
-        {label}
-      </label>
-      <input
-        id={id}
-        className={FIELD}
-        value={query}
-        maxLength={60}
-        autoComplete="off"
-        placeholder="Search or type your own"
-        onChange={(e) => setQuery(e.target.value)}
-        onKeyDown={(e) => {
-          if (e.key !== "Enter") return;
-          e.preventDefault();
-          //Enter only picks an exact match, or adds exactly what was typed
-          const exact = names.find(same(typed));
-          if (exact && !isTaken(exact)) pick(exact);
-          else if (canCreate) pick(typed);
-        }}
-      />
-      {typed !== "" && (
-        <ul className="border border-t-0 rounded-b divide-y divide-gray-700">
-          {options.map((name) => (
-            <li key={name}>
-              <button
-                type="button"
-                className="w-full min-h-11 px-3 text-left hover:bg-gray-700"
-                onClick={() => pick(name)}
-              >
-                {name}
-              </button>
-            </li>
-          ))}
-          {canCreate && (
-            <li>
-              <button
-                type="button"
-                className="w-full min-h-11 px-3 text-left hover:bg-gray-700"
-                onClick={() => pick(typed)}
-              >
-                Add “{typed}”
-              </button>
-            </li>
-          )}
-          {isTaken(typed) && <li className="px-3 py-3 text-sm">Already on this day</li>}
-        </ul>
-      )}
-    </div>
   );
 }

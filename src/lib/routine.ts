@@ -4,6 +4,13 @@ import { STARTER_EXERCISES } from "@/lib/exercises";
 const id = z.string().min(1).max(40);
 const text = z.string().transform((s) => s.trim().replace(/\s+/g, " "));
 
+export const exerciseName = text.pipe(
+  z
+    .string()
+    .min(1, "Give every exercise a name")
+    .max(60, "Exercise names can be up to 60 characters")
+);
+
 const daySchema = z
   .object({
     id,
@@ -21,12 +28,7 @@ const daySchema = z
     exercises: z
       .array(
         z.object({
-          name: text.pipe(
-            z
-              .string()
-              .min(1, "Give every exercise a name")
-              .max(60, "Exercise names can be up to 60 characters")
-          ),
+          name: exerciseName,
           targetSets: z.number().int().min(1).max(20),
         })
       )
@@ -133,6 +135,30 @@ export function findExercises(query: string, names: string[], limit = 6): string
   ].slice(0, limit);
 }
 
+//finds exercises by name whatever the capitals, and lists the ones to create
+export function exerciseMatcher(
+  existing: { id: string; name: string }[],
+  newId: () => string
+) {
+  const ids = new Map(existing.map((e) => [e.name.toLowerCase(), e.id]));
+  const bodyweight = new Set(
+    STARTER_EXERCISES.filter((e) => e.isBodyweight).map((e) => e.name.toLowerCase())
+  );
+  const newExercises: { id: string; name: string; isBodyweight: boolean }[] = [];
+
+  function idFor(name: string): string {
+    const key = name.toLowerCase();
+    const found = ids.get(key);
+    if (found) return found;
+    const id = newId();
+    ids.set(key, id);
+    newExercises.push({ id, name, isBodyweight: bodyweight.has(key) });
+    return id;
+  }
+
+  return { idFor, newExercises };
+}
+
 //works out the database changes, keeping day ids so past workouts stay linked
 export function planRoutineSave(
   routine: Routine,
@@ -140,25 +166,15 @@ export function planRoutineSave(
   existingExercises: { id: string; name: string }[],
   newId: () => string
 ) {
-  const exerciseIds = new Map(
-    existingExercises.map((e) => [e.name.toLowerCase(), e.id])
-  );
-  const bodyweight = new Set(
-    STARTER_EXERCISES.filter((e) => e.isBodyweight).map((e) => e.name.toLowerCase())
-  );
-  const newExercises: { id: string; name: string; isBodyweight: boolean }[] = [];
+  const { idFor, newExercises } = exerciseMatcher(existingExercises, newId);
 
   const dayExercises = routine.days.flatMap((day) =>
-    day.exercises.map(({ name, targetSets }, order) => {
-      const key = name.toLowerCase();
-      let exerciseId = exerciseIds.get(key);
-      if (!exerciseId) {
-        exerciseId = newId();
-        exerciseIds.set(key, exerciseId);
-        newExercises.push({ id: exerciseId, name, isBodyweight: bodyweight.has(key) });
-      }
-      return { splitDayId: day.id, exerciseId, order, targetSets };
-    })
+    day.exercises.map(({ name, targetSets }, order) => ({
+      splitDayId: day.id,
+      exerciseId: idFor(name),
+      order,
+      targetSets,
+    }))
   );
 
   const days = routine.days.map((day, order) => ({

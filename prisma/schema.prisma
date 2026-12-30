@@ -18,6 +18,7 @@ model User {
   timezone             String  @default("UTC")
   theme                String? @default("light")
   primaryColor         String  @default("blue")
+  weightUnit           String  @default("kg") // "kg" | "lb", display only: weights are stored in kg
   reminderDailyTime    String?
   reminderDailyEnabled Boolean @default(false)
   summaryWeeklyEnabled Boolean @default(false)

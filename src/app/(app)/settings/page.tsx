@@ -3,6 +3,7 @@ import { prisma } from "@/lib/db";
 import { timeZoneOptions } from "@/lib/local-date";
 import ThemeSettings from "@/components/ThemeSettings";
 import SettingsForm from "@/components/SettingsForm";
+import UnitSetting from "@/components/UnitSetting";
 import DataManagementSection from "@/components/DataManagementSection";
 import type { Metadata } from "next";
 
@@ -55,6 +56,8 @@ export default async function SettingsPage() {
           </div>
         </div>
       </div>
+
+      <UnitSetting saved={user.weightUnit === "lb" ? "lb" : "kg"} />
 
       <SettingsForm
         userSettings={userSettings}
