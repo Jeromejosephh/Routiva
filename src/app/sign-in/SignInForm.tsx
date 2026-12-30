@@ -5,17 +5,19 @@ import CenteredPage from "@/components/CenteredPage";
 import { FIELD, LINK, PRIMARY } from "@/components/styles";
 import { signInWithCode } from "./actions";
 import EmailForm from "./EmailForm";
+import GoogleButton from "./GoogleButton";
 import { nextPage } from "./nextPage";
 import { getPendingEmail, setPendingEmail, subscribe } from "./pendingEmail";
 
-export default function SignInForm() {
+export default function SignInForm({ google }: { google: boolean }) {
   const email = useSyncExternalStore(subscribe, getPendingEmail, () => "");
   return email ? (
     <CenteredPage title="Check your email" text={`We sent a 6-digit code to ${email}. It lasts 10 minutes.`}>
       <CodeForm email={email} />
     </CenteredPage>
   ) : (
-    <CenteredPage title="Sign in" text="We'll email you a code. If you're new, this makes your account.">
+    <CenteredPage title="Sign in" text="No password needed. If you're new, this makes your account.">
+      {google && <GoogleButton />}
       <EmailForm />
     </CenteredPage>
   );

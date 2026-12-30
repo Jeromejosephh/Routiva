@@ -8,19 +8,19 @@ const STEPS = [
   {
     title: "Pick a routine",
     text: "Choose a ready-made one or build your own.",
-    image: "/screens/routine-3.jpg",
+    image: "/screens/routine-4.jpg",
     alt: "A routine with its days and exercises",
   },
   {
     title: "Tap what you did",
     text: "Your last weights, sets and reps are already there.",
-    image: "/screens/log-3.jpg",
+    image: "/screens/log-4.jpg",
     alt: "Changing the weight, sets and reps of an exercise",
   },
   {
     title: "Lift more",
     text: "See your progress and when it's time to add weight.",
-    image: "/screens/progress-3.jpg",
+    image: "/screens/progress-4.jpg",
     alt: "A chart of squat weights going up over eight weeks",
   },
 ];
@@ -28,11 +28,13 @@ const STEPS = [
 function Phone({
   src,
   alt,
+  height = 1496,
   className,
   priority,
 }: {
   src: string;
   alt: string;
+  height?: number;
   className: string;
   priority?: boolean;
 }) {
@@ -41,7 +43,7 @@ function Phone({
       src={src}
       alt={alt}
       width={780}
-      height={1560}
+      height={height}
       sizes="300px"
       priority={priority}
       className={`h-auto rounded-[2.25rem] border-[6px] border-ink ring-1 ring-line ${className}`}
@@ -84,12 +86,13 @@ export default function Home() {
             </div>
           </div>
 
-          <div className="animate-lift relative h-[28rem] overflow-hidden rounded-[2rem] bg-brand md:h-[36rem]">
+          <div className="animate-lift rounded-[2rem] bg-brand py-10">
             <Phone
-              src="/screens/today-3.jpg"
+              src="/screens/today-4.jpg"
               alt="Today's workout, with two exercises ticked off"
+              height={1440}
               priority
-              className="absolute left-1/2 top-10 w-[270px] -translate-x-1/2 md:top-14 md:w-[320px]"
+              className="mx-auto w-[270px]"
             />
           </div>
         </section>
@@ -100,10 +103,10 @@ export default function Home() {
           </h2>
           <ol className="mt-8 grid gap-4 md:mt-12 md:grid-cols-3">
             {STEPS.map(({ title, text, image, alt }) => (
-              <li key={title} className="reveal h-[27rem] overflow-hidden rounded-[2rem] bg-card p-6 lg:p-8">
+              <li key={title} className="reveal flex flex-col rounded-[2rem] bg-card p-6 lg:p-8">
                 <h3 className="text-xl font-semibold">{title}</h3>
-                <p className="mt-1 text-muted text-pretty">{text}</p>
-                <Phone src={image} alt={alt} className="mx-auto mt-8 w-[240px]" />
+                <p className="mt-1 mb-8 text-muted text-pretty">{text}</p>
+                <Phone src={image} alt={alt} className="mx-auto mt-auto w-[240px]" />
               </li>
             ))}
           </ol>

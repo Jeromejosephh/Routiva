@@ -5,9 +5,9 @@ A free gym routine tracker that's as quick as typing your workout into Notes.
 **Live:** https://routiva.app
 
 <p>
-  <img src="public/screens/today-3.jpg" alt="Today's workout" width="240" />
-  <img src="public/screens/progress-3.jpg" alt="Progress chart for one exercise" width="240" />
-  <img src="public/screens/routine-3.jpg" alt="Routine setup" width="240" />
+  <img src="public/screens/today-4.jpg" alt="Today's workout" width="240" />
+  <img src="public/screens/progress-4.jpg" alt="Progress chart for one exercise" width="240" />
+  <img src="public/screens/routine-4.jpg" alt="Routine setup" width="240" />
 </p>
 
 ## What it does
@@ -23,7 +23,7 @@ A free gym routine tracker that's as quick as typing your workout into Notes.
 - **Leagues:** weekly points for training and beating your own bests, with friends by invite link or in the public league.
 - **Works without signal:** open today's workout and log it, and it saves when you're back online.
 - **kg or lb**, with a weight step for each exercise.
-- **Works on your phone:** add it to your Home Screen and sign in with a code from your email.
+- **Works on your phone:** add it to your Home Screen and sign in with Google or a code from your email.
 - **Your data:** export workouts as CSV or everything as JSON.
 
 ## Built with
@@ -65,6 +65,7 @@ The app runs at http://localhost:3000.
 | `NEXTAUTH_URL` | The site's address |
 | `RESEND_API_KEY` | Sends the sign-in email |
 | `EMAIL_FROM` | The sender, e.g. `Routiva <login@yourdomain.com>` |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Optional: sign in with Google. Without them there's no Google button |
 | `REPORT_EMAIL` | Optional: where reported usernames are sent. Without it there's no report button |
 | `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | Optional: rate limiting |
 | `NEXT_PUBLIC_SENTRY_DSN` | Optional: error reports, see [SENTRY_SETUP.md](SENTRY_SETUP.md) |

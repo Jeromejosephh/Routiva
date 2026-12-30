@@ -37,6 +37,7 @@ const SECTIONS = [
       "Vercel hosts the site and counts page visits without cookies.",
       "Neon stores the database.",
       "Resend sends the sign-in emails.",
+      "Google confirms your email address, only if you choose to sign in with Google.",
     ],
   },
   {

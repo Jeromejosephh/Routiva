@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import AutoClear from "./AutoClear";
 import SignInForm from "./SignInForm";
+import { hasGoogle } from "@/lib/auth";
 
 export const metadata: Metadata = {
   title: "Sign In",
@@ -22,7 +23,7 @@ export default function SignInPage() {
   return (
     <>
       <AutoClear />
-      <SignInForm />
+      <SignInForm google={hasGoogle} />
     </>
   );
 }
