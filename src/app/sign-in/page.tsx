@@ -6,7 +6,7 @@ import type { Metadata } from "next";
 
 export const metadata: Metadata = {
   title: "Sign In",
-  description: "Sign in to Routiva to access your habit tracking dashboard and continue building better daily routines.",
+  description: "Sign in to Routiva to plan your gym routine and log your workouts.",
   alternates: {
     canonical: '/',
   },
@@ -16,7 +16,7 @@ export const metadata: Metadata = {
   },
   openGraph: {
     title: "Sign In | Routiva",
-    description: "Access your Routiva habit tracking dashboard.",
+    description: "Plan your gym routine and log your workouts.",
   },
 };
 
@@ -50,7 +50,7 @@ export default function SignInPage() {
             Welcome to Routiva
           </h1>
           <p className="text-white mt-2">
-            Sign in or create account to start building better habits
+            Sign in or create account to start tracking your workouts
           </p>
         </div>
 

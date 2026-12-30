@@ -7,9 +7,10 @@ interface SettingsFormProps {
   userSettings: {
     timezone: string | null;
   } | null;
+  timeZones: string[];
 }
 
-export default function SettingsForm({ userSettings }: SettingsFormProps) {
+export default function SettingsForm({ userSettings, timeZones }: SettingsFormProps) {
   const themeClasses = useThemeClasses();
   const router = useRouter();
 
@@ -46,17 +47,11 @@ export default function SettingsForm({ userSettings }: SettingsFormProps) {
             defaultValue={userSettings?.timezone || "UTC"}
             className="w-full border rounded px-3 py-2 bg-white dark:bg-gray-700 text-gray-900 dark:text-white border-gray-300 dark:border-gray-600"
           >
-            <option value="UTC">UTC</option>
-            <option value="America/New_York">Eastern Time</option>
-            <option value="America/Chicago">Central Time</option>
-            <option value="America/Denver">Mountain Time</option>
-            <option value="America/Los_Angeles">Pacific Time</option>
-            <option value="Europe/London">London</option>
-            <option value="Europe/Paris">Paris</option>
-            <option value="Asia/Tokyo">Tokyo</option>
-            <option value="Asia/Shanghai">Shanghai</option>
-            <option value="Australia/Sydney">Sydney</option>
-            <option value="Pacific/Auckland">New Zealand</option>
+            {timeZones.map((zone) => (
+              <option key={zone} value={zone}>
+                {zone.replaceAll("_", " ")}
+              </option>
+            ))}
           </select>
         </div>
       </div>

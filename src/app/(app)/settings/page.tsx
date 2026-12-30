@@ -1,5 +1,6 @@
 import { requireUser } from "@/lib/auth-helpers";
 import { prisma } from "@/lib/db";
+import { timeZoneOptions } from "@/lib/local-date";
 import ThemeSettings from "@/components/ThemeSettings";
 import SettingsForm from "@/components/SettingsForm";
 import DataManagementSection from "@/components/DataManagementSection";
@@ -15,7 +16,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: "Settings | Routiva",
     description:
-      "Personalize your habit tracking experience with custom themes, preferences, and account settings.",
+      "Personalize your gym tracking experience with custom themes, preferences, and account settings.",
   },
 };
 
@@ -29,14 +30,6 @@ export default async function SettingsPage() {
       email: true,
       createdAt: true,
     },
-  });
-
-  const habitCount = await prisma.habit.count({
-    where: { userId: user.id, isArchived: false },
-  });
-
-  const totalLogs = await prisma.habitLog.count({
-    where: { habit: { userId: user.id } },
   });
 
   return (
@@ -60,18 +53,13 @@ export default async function SettingsPage() {
               {userSettings?.createdAt.toLocaleDateString()}
             </span>
           </div>
-          <div className="flex justify-between">
-            <span className="text-white">Active habits:</span>
-            <span className="text-white">{habitCount}</span>
-          </div>
-          <div className="flex justify-between">
-            <span className="text-white">Total completions:</span>
-            <span className="text-white">{totalLogs}</span>
-          </div>
         </div>
       </div>
 
-      <SettingsForm userSettings={userSettings} />
+      <SettingsForm
+        userSettings={userSettings}
+        timeZones={timeZoneOptions(user.timezone)}
+      />
 
       <DataManagementSection />
 
@@ -79,7 +67,7 @@ export default async function SettingsPage() {
         <h2 className="text-lg font-semibold mb-4">About Routiva</h2>
         <div className="space-y-2 text-sm text-white">
           <p>Version: 1.0.0</p>
-          <p>A simple, effective habit tracking application.</p>
+          <p>A simple, free gym routine tracker.</p>
           <a
             href="https://jeromejoseph.dev"
             target="_blank"

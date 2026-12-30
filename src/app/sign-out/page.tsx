@@ -58,7 +58,7 @@ export default function SignOutPage() {
                 Come Back Soon!
               </h2>
               <p className="text-white text-sm">
-                Thank you for using Routiva to build better habits
+                Thank you for using Routiva to track your workouts
               </p>
             </div>
             

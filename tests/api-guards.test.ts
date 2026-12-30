@@ -25,6 +25,7 @@ const { requireUserApi } = await import("@/lib/auth-helpers");
 const exportData = await import("@/app/api/user/export/route");
 const deleteUser = await import("@/app/api/user/delete/route");
 const preferences = await import("@/app/api/user/preferences/route");
+const settings = await import("@/app/api/settings/route");
 
 const req = (method: string) =>
   new NextRequest("https://routiva.app/api/user", { method });
@@ -33,6 +34,7 @@ const routes: [string, () => Promise<Response>][] = [
   ["GET export", () => exportData.GET()],
   ["DELETE user", () => deleteUser.DELETE()],
   ["PATCH preferences", () => preferences.PATCH(req("PATCH"))],
+  ["POST settings", () => settings.POST(req("POST"))],
 ];
 
 beforeEach(() => {

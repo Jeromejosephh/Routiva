@@ -50,3 +50,9 @@ export function timezoneToSave(
   if (!detected || detected === saved || !isValidTimeZone(detected)) return null;
   return detected;
 }
+
+export function timeZoneOptions(saved: string): string[] {
+  const zones = new Set(["UTC", ...Intl.supportedValuesOf("timeZone")]);
+  if (isValidTimeZone(saved)) zones.add(saved);
+  return [...zones];
+}
