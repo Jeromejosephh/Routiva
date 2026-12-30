@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
-import { requireUser } from "@/lib/auth-helpers";
-import { rateLimitRequest, rateLimit } from "@/lib/rate-limit";
+import { requireUserApi } from "@/lib/auth-helpers";
 import { logCreate } from "@/lib/validators";
 import { logger } from "@/lib/logger";
 
@@ -32,9 +31,8 @@ function extractHabitIdFromUrl(req: NextRequest): string | null {
 //create a new habit log entry
 export async function POST(req: NextRequest) {
   try {
-    const user = await requireUser();
-    const key = rateLimitRequest(req);
-    await rateLimit(key);
+    const { user, res } = await requireUserApi();
+    if (res) return res;
 
   const ip = getRequestIp(req.headers);
 
@@ -124,21 +122,14 @@ export async function POST(req: NextRequest) {
       error: error instanceof Error ? error : new Error(String(error))
     });
 
-    if (error instanceof Error && error.message.includes('Rate limit')) {
-      return NextResponse.json({ error: "Too many requests" }, { status: 429 });
-    }
-
     return NextResponse.json({ error: "Could not update" }, { status: 500 });
   }
 }
 
 export async function DELETE(req: NextRequest) {
   try {
-    const user = await requireUser();
-
-    // Rate limiting
-    const key = rateLimitRequest(req);
-    await rateLimit(key);
+    const { user, res } = await requireUserApi();
+    if (res) return res;
 
     const ip = getRequestIp(req.headers);
 
@@ -197,10 +188,6 @@ export async function DELETE(req: NextRequest) {
     logger.error("Failed to delete habit log", {
       error: error instanceof Error ? error : new Error(String(error))
     });
-
-    if (error instanceof Error && error.message.includes('Rate limit')) {
-      return NextResponse.json({ error: "Too many requests" }, { status: 429 });
-    }
 
     return NextResponse.json({ error: "Could not delete" }, { status: 500 });
   }

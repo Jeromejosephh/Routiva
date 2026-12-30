@@ -1,6 +1,6 @@
 import { NextResponse, NextRequest } from "next/server";
 import { prisma } from "@/lib/db";
-import { requireUser } from "@/lib/auth-helpers";
+import { requireUserApi } from "@/lib/auth-helpers";
 import { logger } from "@/lib/logger";
 import { z } from "zod";
 
@@ -11,7 +11,8 @@ const updatePreferencesSchema = z.object({
 
 export async function PATCH(req: NextRequest) {
   try {
-    const user = await requireUser();
+    const { user, res } = await requireUserApi();
+    if (res) return res;
     const body = await req.json();
     
     const parsed = updatePreferencesSchema.safeParse(body);

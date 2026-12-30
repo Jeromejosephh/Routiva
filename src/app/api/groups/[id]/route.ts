@@ -1,6 +1,6 @@
 import { NextResponse, NextRequest } from "next/server";
 import { prisma } from "@/lib/db";
-import { requireUser } from "@/lib/auth-helpers";
+import { requireUserApi } from "@/lib/auth-helpers";
 import { logger } from "@/lib/logger";
 import { z } from "zod";
 
@@ -23,7 +23,8 @@ export async function PATCH(
 ) {
   try {
     const { id } = await params;
-    const user = await requireUser();
+    const { user, res } = await requireUserApi();
+    if (res) return res;
     const body = await req.json();
     
     const parsed = updateGroupSchema.safeParse(body);
@@ -67,7 +68,8 @@ export async function DELETE(
 ) {
   try {
     const { id } = await params;
-    const user = await requireUser();
+    const { user, res } = await requireUserApi();
+    if (res) return res;
 
     const group = await prisma.habitGroup.findFirst({
       where: { id, userId: user.id },

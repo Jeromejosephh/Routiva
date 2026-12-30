@@ -1,4 +1,3 @@
-import type { NextRequest } from "next/server";
 import { Ratelimit as UpstashRatelimit } from "@upstash/ratelimit";
 import { Redis } from "@upstash/redis";
 
@@ -66,19 +65,4 @@ function getRateLimiter(type: keyof typeof RATE_LIMITS): UpstashRatelimit {
 export async function rateLimit(key: string, type: keyof typeof RATE_LIMITS = 'api'): Promise<LimitResult> {
   const limiter = getRateLimiter(type);
   return limiter.limit(key) as Promise<LimitResult>;
-}
-
-export function rateLimitRequest(req: NextRequest): string {
-  const fwd = req.headers.get("x-forwarded-for");
-  const ip =
-    (fwd ? fwd.split(",")[0] : undefined) ??
-    req.headers.get("x-real-ip") ??
-    req.headers.get("x-client-ip") ??
-    "127.0.0.1";
-
-  const userAgent = req.headers.get("user-agent") || 'unknown';
-  const method = req.method;
-  const identifier = `${ip.trim()}_${userAgent.substring(0, 50)}_${method}`;
-  
-  return identifier;
 }

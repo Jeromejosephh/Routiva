@@ -1,11 +1,12 @@
 import { NextResponse } from "next/server";
-import { requireUser } from "@/lib/auth-helpers";
+import { requireUserApi } from "@/lib/auth-helpers";
 import { prisma } from "@/lib/db";
 import { logger } from "@/lib/logger";
 
 export async function GET() {
   try {
-    const user = await requireUser();
+    const { user, res } = await requireUserApi();
+    if (res) return res;
 
     const userData = await prisma.user.findUnique({
       where: { id: user.id },

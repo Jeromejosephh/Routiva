@@ -1,6 +1,6 @@
 import { NextResponse, NextRequest } from "next/server";
 import { prisma } from "@/lib/db";
-import { requireUser } from "@/lib/auth-helpers";
+import { requireUserApi } from "@/lib/auth-helpers";
 import { logger } from "@/lib/logger";
 import { z } from "zod";
 
@@ -12,7 +12,8 @@ const createGroupSchema = z.object({
 
 export async function GET() {
   try {
-    const user = await requireUser();
+    const { user, res } = await requireUserApi();
+    if (res) return res;
     
     const groups = await prisma.habitGroup.findMany({
       where: { userId: user.id },
@@ -33,7 +34,8 @@ export async function GET() {
 
 export async function POST(req: NextRequest) {
   try {
-    const user = await requireUser();
+    const { user, res } = await requireUserApi();
+    if (res) return res;
     const body = await req.json();
     
     const parsed = createGroupSchema.safeParse(body);

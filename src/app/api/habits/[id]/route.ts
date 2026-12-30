@@ -1,7 +1,7 @@
 // src/app/api/habits/[id]/route.ts
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
-import { requireUser } from "@/lib/auth-helpers";
+import { requireUserApi } from "@/lib/auth-helpers";
 import { z } from "zod";
 
 const patchSchema = z
@@ -16,7 +16,8 @@ export async function PATCH(
   { params }: { params: Promise<{ id: string }> }
 ) {
   const { id } = await params;
-  const user = await requireUser();
+  const { user, res } = await requireUserApi();
+  if (res) return res;
 
   const owned = await prisma.habit.findFirst({
     where: { id, userId: user.id },
@@ -45,7 +46,8 @@ export async function DELETE(
   { params }: { params: Promise<{ id: string }> }
 ) {
   const { id } = await params;
-  const user = await requireUser();
+  const { user, res } = await requireUserApi();
+  if (res) return res;
 
   const owned = await prisma.habit.findFirst({
     where: { id, userId: user.id },

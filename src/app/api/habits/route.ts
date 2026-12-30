@@ -1,8 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { habitCreate } from "@/lib/validators";
-import { requireUser } from "@/lib/auth-helpers";
-import { rateLimitRequest, rateLimit } from "@/lib/rate-limit";
+import { requireUserApi } from "@/lib/auth-helpers";
 import { logger } from "@/lib/logger";
 import type { NextRequest } from "next/server";
 import { z } from "zod";
@@ -28,10 +27,8 @@ function formToHabitInput(fd: FormData): HabitInput {
 
 export async function GET(req: NextRequest) {
   try {
-  const key = rateLimitRequest(req);
-  await rateLimit(key);
-
-    const user = await requireUser();
+    const { user, res } = await requireUserApi();
+    if (res) return res;
     
     // Check if completion data is requested
     const url = new URL(req.url);
@@ -111,21 +108,15 @@ export async function GET(req: NextRequest) {
     logger.error("Failed to get habits", { 
       error: error instanceof Error ? error : new Error(String(error))
     });
-    
-    if (error instanceof Error && error.message.includes('Rate limit')) {
-      return NextResponse.json({ error: "Too many requests" }, { status: 429 });
-    }
-    
+
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }
 }
 
 export async function POST(req: NextRequest) {
   try {
-  const key = rateLimitRequest(req);
-  await rateLimit(key);
-
-    const user = await requireUser();
+    const { user, res } = await requireUserApi();
+    if (res) return res;
     const ct = req.headers.get("content-type") ?? "";
 
     let candidate: unknown;
@@ -172,11 +163,7 @@ export async function POST(req: NextRequest) {
     logger.error("Failed to create habit", { 
       error: error instanceof Error ? error : new Error(String(error))
     });
-    
-    if (error instanceof Error && error.message.includes('Rate limit')) {
-      return NextResponse.json({ error: "Too many requests" }, { status: 429 });
-    }
-    
+
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }
 }

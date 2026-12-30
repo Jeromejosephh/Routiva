@@ -1,11 +1,12 @@
 import { NextResponse } from "next/server";
-import { requireUser } from "@/lib/auth-helpers";
+import { requireUserApi } from "@/lib/auth-helpers";
 import { prisma } from "@/lib/db";
 import { logger } from "@/lib/logger";
 
 export async function DELETE() {
   try {
-    const user = await requireUser();
+    const { user, res } = await requireUserApi();
+    if (res) return res;
 
     await prisma.$transaction(async (tx) => {
       await tx.habitLog.deleteMany({ where: { habit: { userId: user.id } } });
