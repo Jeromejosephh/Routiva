@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { signIn } from "next-auth/react";
 import { FIELD, PRIMARY } from "@/components/styles";
+import { nextPage } from "./nextPage";
 import { setPendingEmail } from "./pendingEmail";
 
 export default function EmailForm() {
@@ -21,7 +22,7 @@ export default function EmailForm() {
     setError("");
     const result = await signIn("email", {
       email: email.trim(),
-      callbackUrl: "/dashboard", //relative so it stays on this site
+      callbackUrl: nextPage(), //relative so it stays on this site
       redirect: false,
     }).catch(() => undefined);
     setSending(false);

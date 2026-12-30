@@ -57,7 +57,7 @@ export async function redeemCode(email: string, code: string): Promise<boolean> 
 }
 
 //a one-minute link for NextAuth's own email sign-in, replacing the emailed one
-export async function createSignInLink(email: string): Promise<string> {
+export async function createSignInLink(email: string, callbackUrl = "/dashboard"): Promise<string> {
   const token = randomBytes(24).toString("hex");
   await prisma.$transaction([
     prisma.verificationToken.deleteMany({ where: { identifier: email } }),
@@ -70,6 +70,6 @@ export async function createSignInLink(email: string): Promise<string> {
       },
     }),
   ]);
-  const params = new URLSearchParams({ callbackUrl: "/dashboard", token, email });
+  const params = new URLSearchParams({ callbackUrl, token, email });
   return `/api/auth/callback/email?${params}`;
 }

@@ -15,12 +15,21 @@ const SECTIONS = [
     items: [
       "Your email address, so you can sign in.",
       "Your routine, workouts, notes and settings.",
+      "Your username and leagues, if you join any.",
       "Any habits you tracked in the first version of Routiva.",
     ],
   },
   {
     title: "What we don't do",
     items: ["No ads.", "We never sell your data.", "No marketing emails, only sign-in codes."],
+  },
+  {
+    title: "What other people can see",
+    items: [
+      "Nothing, unless you join a league.",
+      "People in your leagues see your username, your weekly points and who won last week. Never your email, workouts or notes.",
+      "Anyone with an account can join the public league. You can leave any league at any time.",
+    ],
   },
   {
     title: "Who helps us run it",

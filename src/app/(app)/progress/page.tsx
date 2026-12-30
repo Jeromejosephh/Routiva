@@ -3,7 +3,8 @@ import Link from "next/link";
 import { ChevronRight, TrendingUp } from "lucide-react";
 import EmptyState from "@/components/EmptyState";
 import { ChartLater, WeekBars } from "@/components/ProgressCharts";
-import { CARD } from "@/components/styles";
+import { CARD, LINK } from "@/components/styles";
+import WorkoutCard from "@/components/WorkoutCard";
 import { requireUser } from "@/lib/auth-helpers";
 import { addDays, weeklyTotals } from "@/lib/history";
 import { isValidTimeZone, startOfWeek, toLocalDate } from "@/lib/local-date";
@@ -18,6 +19,7 @@ export const metadata: Metadata = {
 };
 
 const WEEKS = 8;
+const LATEST = 3;
 
 export default async function ProgressPage() {
   const user = await requireUser("/progress");
@@ -26,8 +28,9 @@ export default async function ProgressPage() {
   const from = addDays(startOfWeek(today, "monday"), -7 * (WEEKS - 1));
   const done = { done: true, session: { userId: user.id } };
 
-  const [recent, exercises, bests] = await Promise.all([
+  const [recent, latest, exercises, bests] = await Promise.all([
     findWorkouts({ userId: user.id, localDate: { gte: from }, ...SOME_DONE }),
+    findWorkouts({ userId: user.id, ...SOME_DONE }, LATEST),
     prisma.exercise.findMany({
       where: { userId: user.id, logs: { some: done } },
       select: { id: true, name: true, isBodyweight: true },
@@ -40,6 +43,7 @@ export default async function ProgressPage() {
     }),
   ]);
   const weeks = weeklyTotals(recent, today, WEEKS);
+  const info = Object.fromEntries(exercises.map((e) => [e.name.toLowerCase(), e]));
   const bestFor = new Map(bests.map((b) => [b.exerciseId, b._max]));
 
   if (exercises.length === 0) {
@@ -94,6 +98,15 @@ export default async function ProgressPage() {
           })}
         </ul>
       </section>
+      <div className="flex items-center justify-between pl-4 pt-3">
+        <h2 className="text-lg font-semibold">History</h2>
+        <Link href="/history" className={`${LINK} min-h-11 px-4 inline-flex items-center text-sm`}>
+          See all
+        </Link>
+      </div>
+      {latest.map((workout) => (
+        <WorkoutCard key={workout.id} workout={workout} info={info} unit={unit} today={today} />
+      ))}
     </div>
   );
 }

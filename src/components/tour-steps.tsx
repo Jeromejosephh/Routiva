@@ -1,4 +1,4 @@
-import { Check, ChevronDown, ChevronRight } from "lucide-react";
+import { Check, ChevronDown, ChevronRight, Crown } from "lucide-react";
 
 export type TourStep = { page: string; title: string; text: string; example: React.ReactNode };
 
@@ -88,31 +88,6 @@ export const TOURS = {
       example: <Pills names={["M", "T", "W", "T", "F", "S", "S"]} on={[0, 3]} />,
     },
   ],
-  history: [
-    {
-      page: "History",
-      title: "Every workout is kept here",
-      text: "Tap one to fix a number or delete it.",
-      example: (
-        <div className="space-y-2 py-1 tabular-nums">
-          <div className="flex items-baseline justify-between">
-            <span className="text-lg font-semibold">Lower</span>
-            <span className="text-sm text-muted">Monday</span>
-          </div>
-          <div className="flex gap-3 text-muted">
-            <span className="flex-1">Squat</span>
-            <span>80kg</span>
-            <span>3×8</span>
-          </div>
-          <div className="flex gap-3 text-muted">
-            <span className="flex-1">Leg Press</span>
-            <span>140kg</span>
-            <span>3×10</span>
-          </div>
-        </div>
-      ),
-    },
-  ],
   progress: [
     {
       page: "Progress",
@@ -139,6 +114,50 @@ export const TOURS = {
           <span className="flex-1">Squat</span>
           <span className="font-medium">80kg</span>
           <ChevronRight size={18} className="text-muted" />
+        </div>
+      ),
+    },
+    {
+      page: "Progress",
+      title: "Every workout is kept",
+      text: "Your history is at the bottom. Tap a workout to fix a number or delete it.",
+      example: (
+        <div className="space-y-2 py-1 tabular-nums">
+          <div className="flex items-baseline justify-between">
+            <span className="text-lg font-semibold">Lower</span>
+            <span className="text-sm text-muted">Monday</span>
+          </div>
+          <div className="flex gap-3 text-muted">
+            <span className="flex-1">Squat</span>
+            <span>80kg</span>
+            <span>3×8</span>
+          </div>
+          <div className="flex gap-3 text-muted">
+            <span className="flex-1">Leg Press</span>
+            <span>140kg</span>
+            <span>3×10</span>
+          </div>
+        </div>
+      ),
+    },
+  ],
+  league: [
+    {
+      page: "League",
+      title: "Compete each week",
+      text: "Get points for training and beating your own bests. Make a league with friends or join the public one.",
+      example: (
+        <div className="divide-y divide-line tabular-nums">
+          {[["sam", 60], ["you", 55], ["alex", 40]].map(([name, points], i) => (
+            <div key={name} className="flex min-h-11 items-center gap-3">
+              <span className="text-muted">{i + 1}</span>
+              <span className="flex-1 inline-flex items-center gap-2">
+                {name}
+                {i === 0 && <Crown size={16} className="text-amber-300" />}
+              </span>
+              <span>{points}</span>
+            </div>
+          ))}
         </div>
       ),
     },

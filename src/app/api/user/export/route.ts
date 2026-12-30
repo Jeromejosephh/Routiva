@@ -15,6 +15,8 @@ export async function GET() {
         id: true,
         email: true,
         name: true,
+        username: true,
+        leagues: { select: { joinedAt: true, league: { select: { name: true } } } },
         createdAt: true,
         timezone: true,
         theme: true,

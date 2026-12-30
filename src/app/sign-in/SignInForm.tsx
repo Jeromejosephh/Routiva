@@ -5,6 +5,7 @@ import CenteredPage from "@/components/CenteredPage";
 import { FIELD, LINK, PRIMARY } from "@/components/styles";
 import { signInWithCode } from "./actions";
 import EmailForm from "./EmailForm";
+import { nextPage } from "./nextPage";
 import { getPendingEmail, setPendingEmail, subscribe } from "./pendingEmail";
 
 export default function SignInForm() {
@@ -29,7 +30,7 @@ function CodeForm({ email }: { email: string }) {
     if (checking) return;
     setChecking(true);
     setError("");
-    const result = await signInWithCode(email, value).catch(() => ({
+    const result = await signInWithCode(email, value, nextPage()).catch(() => ({
       url: undefined,
       error: "No connection. Try again.",
     }));

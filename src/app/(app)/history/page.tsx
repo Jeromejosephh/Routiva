@@ -2,11 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { CalendarDays } from "lucide-react";
 import EmptyState from "@/components/EmptyState";
-import { BUTTON, CARD } from "@/components/styles";
+import { BUTTON } from "@/components/styles";
+import WorkoutCard from "@/components/WorkoutCard";
 import { requireUser } from "@/lib/auth-helpers";
-import { dateWithYear } from "@/lib/history";
 import { isValidTimeZone, toLocalDate } from "@/lib/local-date";
-import { describeSets, toEntries } from "@/lib/workout";
 import { findExerciseOptions, findWorkouts, SOME_DONE } from "@/lib/workout-queries";
 
 export const metadata: Metadata = {
@@ -44,29 +43,9 @@ export default async function HistoryPage({
 
   return (
     <div className="space-y-3">
+      <h1 className="mb-4 text-2xl font-bold">History</h1>
       {workouts.map((workout) => (
-        <Link key={workout.id} href={`/history/${workout.id}`} className={`${CARD} block`}>
-          <div className="flex items-baseline justify-between gap-3">
-            <h2 className="text-lg font-semibold min-w-0 break-words">{workout.dayName}</h2>
-            <p className="shrink-0 text-sm text-muted">{dateWithYear(workout.localDate, today)}</p>
-          </div>
-          <ul className="mt-2 space-y-1.5 text-muted tabular-nums">
-            {toEntries(workout.lines.filter((line) => line.done)).map(({ name, sets }, i) => {
-              const { isBodyweight } = exercises.info[name.toLowerCase()];
-              const { weight, reps } = describeSets(sets, isBodyweight, unit);
-              return (
-                <li key={i} className="flex gap-3">
-                  <span className="flex-1 min-w-0 break-words">{name}</span>
-                  <span>{weight}</span>
-                  <span className="min-w-12 text-right">{reps}</span>
-                </li>
-              );
-            })}
-          </ul>
-          {workout.note && (
-            <p className="mt-3 text-sm whitespace-pre-line break-words">{workout.note}</p>
-          )}
-        </Link>
+        <WorkoutCard key={workout.id} workout={workout} info={exercises.info} unit={unit} today={today} />
       ))}
       {found.length > show && (
         <Link href={`/history?show=${show + PAGE}`} scroll={false} className={`${BUTTON} w-full`}>

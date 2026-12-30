@@ -11,6 +11,7 @@ model User {
   id            String    @id @default(cuid())
   name          String?
   email         String?   @unique
+  username      String?   @unique // lower case, only set by people who join a league
   emailVerified DateTime?
   image         String?
 
@@ -30,6 +31,7 @@ model User {
   exercises Exercise[]
   splits    Split[]
   workouts  WorkoutSession[]
+  leagues   LeagueMember[]
   accounts  Account[]
   sessions  Session[]
   createdAt DateTime         @default(now())
@@ -246,4 +248,28 @@ model ExerciseLog {
 
   @@index([sessionId, order])
   @@index([exerciseId])
+}
+
+// People compared by weekly points. The id "public" is the league anyone can join
+model League {
+  id   String  @id @default(cuid())
+  name String
+  code String? @unique // for the invite link
+
+  members LeagueMember[]
+
+  createdAt DateTime @default(now())
+}
+
+// Whoever has been in a league longest runs it
+model LeagueMember {
+  leagueId String
+  userId   String
+  joinedAt DateTime @default(now())
+
+  league League @relation(fields: [leagueId], references: [id], onDelete: Cascade)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([leagueId, userId])
+  @@index([userId])
 }

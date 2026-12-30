@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { requireUserApi } from "@/lib/auth-helpers";
 import { prisma } from "@/lib/db";
+import { PUBLIC_LEAGUE } from "@/lib/league";
 import { logger } from "@/lib/logger";
 
 export async function DELETE() {
@@ -18,6 +19,8 @@ export async function DELETE() {
       await tx.account.deleteMany({ where: { userId: user.id } });
       if (user.email) await tx.signInCode.deleteMany({ where: { email: user.email } });
       await tx.user.delete({ where: { id: user.id } });
+      //leagues they were the last one in
+      await tx.league.deleteMany({ where: { id: { not: PUBLIC_LEAGUE }, members: { none: {} } } });
     });
 
     return NextResponse.json(

@@ -2,25 +2,33 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { CalendarDays, ChevronLeft, Dumbbell, ListChecks, Settings, TrendingUp } from "lucide-react";
+import { ChevronLeft, Dumbbell, ListChecks, Settings, TrendingUp, Trophy } from "lucide-react";
 import Logo from "@/components/Logo";
 
 const TABS = [
   { href: "/dashboard", label: "Today", icon: Dumbbell },
   { href: "/routine", label: "Routine", icon: ListChecks },
-  { href: "/history", label: "History", icon: CalendarDays },
   { href: "/progress", label: "Progress", icon: TrendingUp },
+  { href: "/league", label: "League", icon: Trophy },
 ];
 
+const HISTORY = { href: "/history", label: "History" };
+
+//back: the page above this one, when it isn't a tab itself
 function usePlace() {
   const pathname = usePathname();
-  const tab = TABS.find(({ href }) => pathname === href || pathname.startsWith(`${href}/`));
-  return { tab, isInside: tab !== undefined && pathname !== tab.href };
+  const isIn = ({ href }: { href: string }) => pathname === href || pathname.startsWith(`${href}/`);
+  if (isIn(HISTORY)) {
+    const tab = TABS.find(({ href }) => href === "/progress")!;
+    return { tab, back: pathname === HISTORY.href ? tab : HISTORY };
+  }
+  const tab = TABS.find(isIn);
+  return { tab, back: tab && pathname !== tab.href ? tab : undefined };
 }
 
 //phones get the page's title at the top, bigger screens get the tabs there
 export function AppHeader() {
-  const { tab, isInside } = usePlace();
+  const { tab, back } = usePlace();
   const title = tab?.label ?? "Settings";
   const gear = (
     <Link
@@ -36,8 +44,8 @@ export function AppHeader() {
   return (
     <header className="sticky top-0 z-20 bg-ink pt-[env(safe-area-inset-top)]">
       <div className="sm:hidden h-14 px-4 flex items-center justify-between">
-        {isInside ? (
-          <BackLink href={tab!.href} label={title} />
+        {back ? (
+          <BackLink href={back.href} label={back.label} />
         ) : (
           <h1 className="text-2xl font-bold">{title}</h1>
         )}
@@ -68,12 +76,12 @@ export function AppHeader() {
 
 //the same title or back link, above the page on bigger screens
 export function PageTitle() {
-  const { tab, isInside } = usePlace();
+  const { tab, back } = usePlace();
   const title = tab?.label ?? "Settings";
   return (
     <div className="hidden sm:block pt-4 pb-4">
-      {isInside ? (
-        <BackLink href={tab!.href} label={title} />
+      {back ? (
+        <BackLink href={back.href} label={back.label} />
       ) : (
         <h1 className="text-3xl font-bold">{title}</h1>
       )}

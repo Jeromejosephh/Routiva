@@ -25,6 +25,11 @@ Things to try by hand on a real phone. The logic is covered by `pnpm test:ci`.
 - [ ] Charts match the log, in kg and in lb
 - [ ] The CSV opens in a spreadsheet app
 
+## Leagues
+- [ ] Create one, send the invite to someone new: they sign up, pick a username and land in it
+- [ ] Points match the week's workouts, and change when one is deleted
+- [ ] Removing someone stops the old link
+
 ## Home Screen
 - [ ] The install steps match the phone
 - [ ] The icon, tabs and bottom bar look right
