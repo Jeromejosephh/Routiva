@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import RoutineEditor from "@/components/RoutineEditor";
+import Tour from "@/components/Tour";
 import Setup from "@/components/Setup";
 import { requireUser } from "@/lib/auth-helpers";
 import { prisma } from "@/lib/db";
@@ -75,11 +76,14 @@ export default async function RoutinePage({
   if (!routine) return <Setup />;
 
   return (
+    <>
+    <Tour page="routine" seen={user.toursSeen} />
     <RoutineEditor
       key={saved ? "saved" : start}
       start={routine}
       isNew={!saved}
       exerciseNames={[...own, ...starters]}
     />
+    </>
   );
 }

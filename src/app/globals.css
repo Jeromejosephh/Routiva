@@ -56,6 +56,11 @@
     -webkit-tap-highlight-color: transparent;
   }
 
+  /* the page behind a pop-up stays still */
+  html:has(dialog[open]) {
+    overflow: hidden;
+  }
+
   button:not(:disabled),
   summary,
   select {

@@ -9,4 +9,4 @@ export const ON = "bg-brand! hover:bg-brand-hover!";
 export const LINK = "text-brand-text hover:underline underline-offset-4";
 //the bar with a page's main button: above the tabs on phones, at the bottom on desktop
 export const ACTION_BAR =
-  "sticky z-10 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] sm:bottom-0 -mx-4 px-4 py-3 bg-ink border-t border-line flex items-center gap-3";
+  "sticky z-10 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] sm:bottom-0 -mx-4 -mb-6 px-4 py-3 bg-ink border-t border-line flex items-center gap-3";

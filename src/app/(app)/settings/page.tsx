@@ -2,7 +2,9 @@ import { requireUser } from "@/lib/auth-helpers";
 import { prisma } from "@/lib/db";
 import { timeZoneOptions } from "@/lib/local-date";
 import InstallApp from "@/components/InstallApp";
+import SiteCredit from "@/components/SiteCredit";
 import SettingsForm from "@/components/SettingsForm";
+import Tour, { ReplayTour } from "@/components/Tour";
 import UnitSetting from "@/components/UnitSetting";
 import DataManagementSection from "@/components/DataManagementSection";
 import { BUTTON, CARD } from "@/components/styles";
@@ -35,7 +37,8 @@ export default async function SettingsPage() {
   });
 
   return (
-    <div className="space-y-3">
+    <div className="flex-1 flex flex-col gap-3">
+      <Tour page="settings" seen={user.toursSeen} />
       <section className={`${CARD} space-y-4`}>
         <UnitSetting saved={user.weightUnit === "lb" ? "lb" : "kg"} />
         <SettingsForm
@@ -43,6 +46,8 @@ export default async function SettingsPage() {
           timeZones={timeZoneOptions(user.timezone)}
         />
       </section>
+
+      <ReplayTour />
 
       <InstallApp />
 
@@ -57,6 +62,10 @@ export default async function SettingsPage() {
       </section>
 
       <DataManagementSection />
+
+      <div className="mt-auto pt-6">
+        <SiteCredit />
+      </div>
     </div>
   );
 }

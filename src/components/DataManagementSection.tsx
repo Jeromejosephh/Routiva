@@ -73,7 +73,7 @@ export default function DataManagementSection() {
       ) : (
         <button
           type="button"
-          className="min-h-11 px-4 text-sm font-medium text-danger"
+          className="self-start min-h-11 px-4 text-sm font-medium text-danger"
           onClick={() => setAsking(true)}
         >
           Delete account

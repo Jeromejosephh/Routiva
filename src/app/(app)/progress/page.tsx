@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ChevronRight, TrendingUp } from "lucide-react";
 import EmptyState from "@/components/EmptyState";
+import Tour from "@/components/Tour";
 import { WeekBars } from "@/components/ProgressCharts";
 import { CARD } from "@/components/styles";
 import { requireUser } from "@/lib/auth-helpers";
@@ -44,16 +45,20 @@ export default async function ProgressPage() {
 
   if (exercises.length === 0) {
     return (
-      <EmptyState
+      <>
+        <Tour page="progress" seen={user.toursSeen} />
+        <EmptyState
         icon={TrendingUp}
         title="Nothing to chart yet"
         text="See your lifts go up after your first workout."
       />
+      </>
     );
   }
 
   return (
     <div className="space-y-3">
+      <Tour page="progress" seen={user.toursSeen} />
       <section className={CARD}>
         <WeekBars
           weeks={weeks.map((w) => ({

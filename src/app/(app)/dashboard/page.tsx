@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Setup from "@/components/Setup";
 import TimezoneSync from "@/components/TimezoneSync";
+import Tour from "@/components/Tour";
 import WorkoutScreen from "@/components/WorkoutScreen";
 import { requireUser } from "@/lib/auth-helpers";
 import { prisma } from "@/lib/db";
@@ -68,7 +69,6 @@ export default async function TodayPage({
   }));
 
   const sync = <TimezoneSync userId={user.id} savedTimezone={user.timezone} />;
-  const isNewHere = !workouts.some((w) => w.lines.some((line) => line.done));
   if (needsSetup(days.length > 0, workouts) && !(await searchParams).log) {
     return (
       <>
@@ -86,6 +86,7 @@ export default async function TodayPage({
   return (
     <>
       {sync}
+      <Tour page="today" seen={user.toursSeen} />
       <WorkoutScreen
         key={today}
         userId={user.id}
@@ -97,7 +98,6 @@ export default async function TodayPage({
         exerciseNames={exercises.names}
         exerciseInfo={exercises.info}
         latest={latestSets(workouts)}
-        showHelp={isNewHere}
       />
     </>
   );

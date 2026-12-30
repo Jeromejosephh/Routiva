@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { CalendarDays } from "lucide-react";
 import EmptyState from "@/components/EmptyState";
+import Tour from "@/components/Tour";
 import { BUTTON, CARD } from "@/components/styles";
 import { requireUser } from "@/lib/auth-helpers";
 import { dateWithYear } from "@/lib/history";
@@ -34,16 +35,20 @@ export default async function HistoryPage({
 
   if (workouts.length === 0) {
     return (
-      <EmptyState
+      <>
+        <Tour page="history" seen={user.toursSeen} />
+        <EmptyState
         icon={CalendarDays}
         title="No workouts yet"
         text="Every workout you log is kept here."
       />
+      </>
     );
   }
 
   return (
     <div className="space-y-3">
+      <Tour page="history" seen={user.toursSeen} />
       {workouts.map((workout) => (
         <Link key={workout.id} href={`/history/${workout.id}`} className={`${CARD} block`}>
           <div className="flex items-baseline justify-between gap-3">

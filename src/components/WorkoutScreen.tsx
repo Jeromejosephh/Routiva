@@ -39,7 +39,6 @@ type ExerciseInfo = { isBodyweight: boolean; stepKg: number };
 
 export default function WorkoutScreen({
   isPast = false,
-  showHelp = false,
   userId,
   unit,
   hasRoutine,
@@ -51,7 +50,6 @@ export default function WorkoutScreen({
   latest,
 }: {
   isPast?: boolean; //opened from History to fix something
-  showHelp?: boolean; //until they have ticked off their first exercise
   userId: string;
   unit: WeightUnit;
   hasRoutine: boolean;
@@ -250,12 +248,6 @@ export default function WorkoutScreen({
           <p className="mt-2 text-sm text-muted">It&apos;s a rest day. This one is next.</p>
         )}
         {workout.planNote && <p className="mt-2 text-sm text-muted">{workout.planNote}</p>}
-        {showHelp && lines.length > 0 && doneCount === 0 && (
-          <p className="mt-3 rounded-xl bg-raised p-3 text-sm">
-            Tap an exercise to set your weight and reps. Next time they&apos;ll be filled in, so you
-            just tap the circle.
-          </p>
-        )}
 
         <ol className="mt-2 divide-y divide-line">
           {lines.map((line, index) => {
