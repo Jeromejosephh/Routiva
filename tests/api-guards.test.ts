@@ -25,6 +25,7 @@ const { requireUserApi } = await import("@/lib/auth-helpers");
 const exportData = await import("@/app/api/user/export/route");
 const exportWorkouts = await import("@/app/api/user/export/workouts/route");
 const deleteUser = await import("@/app/api/user/delete/route");
+const resetUser = await import("@/app/api/user/reset/route");
 const preferences = await import("@/app/api/user/preferences/route");
 const settings = await import("@/app/api/settings/route");
 
@@ -35,6 +36,7 @@ const routes: [string, () => Promise<Response>][] = [
   ["GET export", () => exportData.GET()],
   ["GET export workouts", () => exportWorkouts.GET()],
   ["DELETE user", () => deleteUser.DELETE()],
+  ["POST reset", () => resetUser.POST()],
   ["PATCH preferences", () => preferences.PATCH(req("PATCH"))],
   ["POST settings", () => settings.POST(req("POST"))],
 ];

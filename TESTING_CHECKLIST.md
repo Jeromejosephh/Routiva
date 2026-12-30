@@ -33,6 +33,10 @@ Things to try by hand on a real phone. The logic is covered by `pnpm test:ci`.
 - [ ] Points match the week's workouts, and change when one is deleted
 - [ ] Removing someone stops the old link
 
+## Your data
+- [ ] Reset account clears the routine, workouts and progress, and stays signed in
+- [ ] Delete account signs out and removes everything
+
 ## Home Screen
 - [ ] The install steps match the phone
 - [ ] The icon, tabs and bottom bar look right

@@ -62,7 +62,7 @@ export default async function SettingsPage() {
         </Link>
       </section>
 
-      <DataManagementSection />
+      <DataManagementSection userId={user.id} />
 
       <div className="mt-auto pt-6">
         <SiteCredit />

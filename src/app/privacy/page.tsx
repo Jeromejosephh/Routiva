@@ -52,6 +52,7 @@ const SECTIONS = [
     title: "Your choices",
     items: [
       "Download everything from Settings at any time.",
+      "Reset your account in Settings to clear your routine and workouts but keep the account.",
       "Delete your account in Settings, and your data is deleted with it.",
     ],
   },
