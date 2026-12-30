@@ -80,7 +80,8 @@ export default function Toaster() {
       {items.map((it) => (
         <div
           key={it.id}
-          className={`pointer-events-auto rounded-xl border px-4 py-3 text-sm shadow-lg transition-all duration-300 ease-out translate-y-0 opacity-100 ${variantStyles[it.variant]}`}
+          className={`pointer-events-auto rounded-xl border px-4 py-3 text-sm shadow-lg animate-toast motion-reduce:animate-none ${variantStyles[it.variant]}`}
+          style={{ animationDuration: `${it.duration}ms` }}
           role="status"
         >
           <div className="flex items-center gap-2">

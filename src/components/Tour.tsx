@@ -51,6 +51,7 @@ function TourDialog({ steps, onClose }: { steps: TourStep[]; onClose: () => void
   const dialog = useRef<HTMLDialogElement>(null);
   const next = useRef<HTMLButtonElement>(null);
   const [index, setIndex] = useState(0);
+  const [moved, setMoved] = useState<"back" | "next" | null>(null);
   const { page, title, text, example } = steps[index];
   const isLast = index === steps.length - 1;
 
@@ -61,14 +62,19 @@ function TourDialog({ steps, onClose }: { steps: TourStep[]; onClose: () => void
   }, []);
 
   const close = () => dialog.current?.close();
+  function go(way: "back" | "next") {
+    setMoved(way);
+    setIndex(index + (way === "next" ? 1 : -1));
+  }
 
   return (
     <dialog
       ref={dialog}
       aria-labelledby="tour-title"
       aria-describedby="tour-text"
-      className="mx-auto mb-0 mt-auto w-full max-w-md animate-rise rounded-t-3xl bg-card p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] text-text backdrop:bg-ink/80 sm:my-auto sm:rounded-3xl"
-      onClose={onClose}
+      className="mx-auto mb-0 mt-auto w-full max-w-md sheet rounded-t-3xl bg-card p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] text-text sm:my-auto sm:rounded-3xl"
+      //lets it slide away first
+      onClose={() => setTimeout(onClose, 250)}
       onClick={(e) => e.target === dialog.current && close()}
     >
       <div className="flex items-center justify-between">
@@ -83,7 +89,11 @@ function TourDialog({ steps, onClose }: { steps: TourStep[]; onClose: () => void
         </button>
       </div>
 
-      <div key={index} className="animate-appear">
+      <div
+        key={index}
+        className={moved ? "animate-step" : ""}
+        style={{ "--from": moved === "back" ? "-16px" : "16px" } as React.CSSProperties}
+      >
         <div className="mt-3 flex min-h-36 flex-col justify-center rounded-2xl bg-ink px-4 py-2" aria-hidden>
           {example}
         </div>
@@ -104,7 +114,7 @@ function TourDialog({ steps, onClose }: { steps: TourStep[]; onClose: () => void
           </p>
         )}
         {index > 0 && (
-          <button type="button" className={`${BUTTON} h-12!`} onClick={() => setIndex(index - 1)}>
+          <button type="button" className={`${BUTTON} h-12!`} onClick={() => go("back")}>
             Back
           </button>
         )}
@@ -112,7 +122,7 @@ function TourDialog({ steps, onClose }: { steps: TourStep[]; onClose: () => void
           type="button"
           ref={next}
           className={`${PRIMARY} ${steps.length > 1 ? "" : "flex-1"}`}
-          onClick={() => (isLast ? close() : setIndex(index + 1))}
+          onClick={() => (isLast ? close() : go("next"))}
         >
           {isLast ? "Got it" : "Next"}
         </button>

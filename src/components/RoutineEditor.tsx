@@ -4,6 +4,7 @@ import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ChevronDown, Plus } from "lucide-react";
 import { saveRoutine } from "@/app/(app)/routine/actions";
+import Expand from "@/components/Expand";
 import ExercisePicker from "@/components/ExercisePicker";
 import NumberStepper from "@/components/NumberStepper";
 import { ACTION_BAR, BUTTON, CARD, FIELD, ON, PRIMARY } from "@/components/styles";
@@ -217,7 +218,7 @@ function DayEditor({
 
   return (
     <>
-      <section className={`${CARD} space-y-3`}>
+      <section className={`${CARD} space-y-3 animate-appear`}>
         {exercises.length > 0 && (
           <ol className="-mt-2 divide-y divide-line" aria-label={`Exercises on ${day.name}`}>
             {exercises.map((exercise, index) => (
@@ -238,8 +239,8 @@ function DayEditor({
                     aria-hidden
                   />
                 </button>
-                {openRow === index && (
-                  <div className="pb-4 space-y-3 animate-appear">
+                <Expand open={openRow === index}>
+                  <div className="pb-4 space-y-3">
                     <NumberStepper
                       label="Sets"
                       value={exercise.targetSets}
@@ -299,7 +300,7 @@ function DayEditor({
                       />
                     )}
                   </div>
-                )}
+                </Expand>
               </li>
             ))}
           </ol>

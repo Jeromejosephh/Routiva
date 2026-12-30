@@ -7,6 +7,7 @@ import { Check, Plus } from "lucide-react";
 import { saveWorkout } from "@/app/(app)/dashboard/actions";
 import { saveRoutine } from "@/app/(app)/routine/actions";
 import InstallApp from "@/components/InstallApp";
+import Expand from "@/components/Expand";
 import ExercisePicker from "@/components/ExercisePicker";
 import NumberStepper from "@/components/NumberStepper";
 import { ACTION_BAR, BUTTON, CARD, FIELD, LINK, ON, PRIMARY } from "@/components/styles";
@@ -221,7 +222,7 @@ export default function WorkoutScreen({
             >
               Change day
             </button>
-            {choosingDay && (
+            <Expand open={choosingDay}>
               <div className="py-2 flex flex-wrap gap-2" role="group" aria-label="Day">
                 {workouts.map((w) => (
                   <button
@@ -240,7 +241,7 @@ export default function WorkoutScreen({
                   </button>
                 ))}
               </div>
-            )}
+            </Expand>
           </div>
         )}
 
@@ -249,7 +250,7 @@ export default function WorkoutScreen({
         )}
         {workout.planNote && <p className="mt-2 text-sm text-muted">{workout.planNote}</p>}
 
-        <ol className="mt-2 divide-y divide-line">
+        <ol key={tab} className="mt-2 divide-y divide-line animate-appear">
           {lines.map((line, index) => {
             const info = infoFor(line.name);
             const step = stepFor(info.stepKg, unit);
@@ -295,14 +296,14 @@ export default function WorkoutScreen({
                       needsWeight(line) && !isOpen ? openLine(index) : setDone(index, !line.done)
                     }
                   >
-                    <span className="size-7 rounded-full border-2 border-muted inline-flex items-center justify-center transition group-active:scale-90 group-aria-pressed:border-brand group-aria-pressed:bg-brand">
+                    <span className="size-7 rounded-full border-2 border-muted inline-flex items-center justify-center transition duration-200 group-active:scale-90 group-aria-pressed:border-brand group-aria-pressed:bg-brand">
                       {line.done && <Check size={16} strokeWidth={3} className="animate-pop" aria-hidden />}
                     </span>
                   </button>
                 </div>
 
-                {isOpen && (
-                  <div className="pb-4 space-y-3 animate-appear">
+                <Expand open={isOpen}>
+                  <div className="pb-4 space-y-3">
                     {ready && !line.done && (
                       <div className="flex items-center justify-between gap-3">
                         <p className="text-sm text-muted">
@@ -393,7 +394,7 @@ export default function WorkoutScreen({
                       />
                     )}
                   </div>
-                )}
+                </Expand>
               </li>
             );
           })}
@@ -465,7 +466,7 @@ export default function WorkoutScreen({
           {!isPast && (
             <span className="absolute inset-x-0 -top-px h-0.5" aria-hidden>
               <span
-                className="block h-full bg-brand transition-[width] duration-300"
+                className="block h-full bg-brand transition-[width] duration-400 ease-smooth"
                 style={{ width: `${(doneCount / lines.length) * 100}%` }}
               />
             </span>

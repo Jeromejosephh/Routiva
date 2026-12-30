@@ -15,7 +15,10 @@
   --color-brand-text: #7fb0ff; /* blue that's readable as text */
   --color-danger: #ff9a9a;
 
+  --ease-smooth: cubic-bezier(0.2, 0.8, 0.2, 1);
   --animate-appear: appear 0.2s ease-out;
+  --animate-step: step 0.3s var(--ease-smooth);
+  --animate-toast: toast 3s ease-out both;
   --animate-rise: rise 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
   --animate-pop: pop 0.25s cubic-bezier(0.3, 1.6, 0.6, 1);
 
@@ -28,6 +31,24 @@
     from {
       opacity: 0;
       transform: translateY(16px);
+    }
+  }
+  @keyframes step {
+    from {
+      opacity: 0;
+      transform: translateX(var(--from, 16px));
+    }
+  }
+  @keyframes toast {
+    0%,
+    100% {
+      opacity: 0;
+      transform: translateY(-12px);
+    }
+    7%,
+    93% {
+      opacity: 1;
+      transform: none;
     }
   }
   @keyframes pop {
@@ -76,6 +97,68 @@
   @media (width < 40rem) {
     body:has([data-tabs]) {
       padding-bottom: calc(3.5rem + env(safe-area-inset-bottom));
+    }
+  }
+}
+
+/* pop-ups ease in and out. Older browsers just show and hide them */
+@layer components {
+  .sheet {
+    opacity: 0;
+    transform: translateY(24px);
+    transition:
+      opacity 0.25s,
+      transform 0.25s var(--ease-smooth),
+      display 0.25s allow-discrete,
+      overlay 0.25s allow-discrete;
+  }
+  .sheet::backdrop {
+    background: rgb(7 11 22 / 0.8);
+    opacity: 0;
+    transition:
+      opacity 0.25s,
+      display 0.25s allow-discrete,
+      overlay 0.25s allow-discrete;
+  }
+  .sheet[open],
+  .sheet[open]::backdrop {
+    opacity: 1;
+    transform: none;
+  }
+  @starting-style {
+    .sheet[open] {
+      opacity: 0;
+      transform: translateY(24px);
+    }
+    .sheet[open]::backdrop {
+      opacity: 0;
+    }
+  }
+
+  /* "Day options" slides open where the browser can */
+  details {
+    interpolate-size: allow-keywords;
+  }
+  details::details-content {
+    height: 0;
+    overflow: clip;
+    overflow-clip-margin: 4px;
+    transition:
+      height 0.25s var(--ease-smooth),
+      content-visibility 0.25s allow-discrete;
+  }
+  details[open]::details-content {
+    height: auto;
+  }
+
+  /* landing page cards rise as they scroll into view */
+  @supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+      .reveal {
+        animation: rise linear both;
+        animation-timeline: view();
+        animation-range: entry 0% entry 35%;
+      }
     }
   }
 }

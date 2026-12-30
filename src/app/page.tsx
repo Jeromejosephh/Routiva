@@ -88,7 +88,7 @@ export default function Home() {
           </h2>
           <ol className="mt-8 grid gap-4 md:mt-12 md:grid-cols-3">
             {STEPS.map(({ title, text, image, alt }) => (
-              <li key={title} className="h-[27rem] overflow-hidden rounded-[2rem] bg-card p-6 lg:p-8">
+              <li key={title} className="reveal h-[27rem] overflow-hidden rounded-[2rem] bg-card p-6 lg:p-8">
                 <h3 className="text-xl font-semibold">{title}</h3>
                 <p className="mt-1 text-muted text-pretty">{text}</p>
                 <Phone src={image} alt={alt} className="mx-auto mt-8 w-[240px]" />
