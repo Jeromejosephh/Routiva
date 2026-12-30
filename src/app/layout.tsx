@@ -1,6 +1,6 @@
 // src/app/layout.tsx
 
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 
 import { Analytics } from "@vercel/analytics/react";
 import "./globals.css";
@@ -44,19 +44,24 @@ export const metadata: Metadata = {
   icons: {
     icon: [
       { url: '/favicon.png?v=6', sizes: '48x48', type: 'image/png' },
-      { url: '/Routivalogo.png?v=6', sizes: '192x192', type: 'image/png' },
-      { url: '/Routivalogo.png?v=6', sizes: '512x512', type: 'image/png' },
+      { url: '/icon-192.png', sizes: '192x192', type: 'image/png' },
+      { url: '/icon-512.png', sizes: '512x512', type: 'image/png' },
     ],
     apple: [
-      { url: '/Routivalogo.png?v=6', sizes: '180x180', type: 'image/png' },
+      { url: '/apple-touch-icon.png', sizes: '180x180', type: 'image/png' },
     ],
     shortcut: [
-      { url: '/Routivalogo.png?v=6' },
+      { url: '/favicon.png?v=6' },
     ],
   },
   manifest: "/manifest.json",
+  appleWebApp: { title: "Routiva" },
+};
+
+export const viewport: Viewport = {
   themeColor: "#000515",
-  viewport: "width=device-width, initial-scale=1",
+  width: "device-width",
+  initialScale: 1,
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

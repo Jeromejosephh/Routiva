@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { signIn } from "next-auth/react";
+import { setPendingEmail } from "./pendingEmail";
 
 interface FormState {
   status: 'idle' | 'loading' | 'success' | 'error';
@@ -36,7 +37,7 @@ export default function EmailForm() {
       return;
     }
 
-    setFormState({ status: 'loading', message: 'Sending login link...' });
+    setFormState({ status: 'loading', message: 'Sending your code...' });
 
     try {
       const result = await signIn("email", {
@@ -67,12 +68,7 @@ export default function EmailForm() {
           message: errorMessage
         });
       } else {
-        setFormState({
-          status: 'success',
-          message: 'Check your inbox for the sign-in link.'
-        });
-        setEmail('');
-        window.location.href = '/auth/verify-request';
+        setPendingEmail(email.trim());
       }
     } catch (err) {
       console.error('Sign-in error:', err);

@@ -2,6 +2,7 @@ import { requireUser } from "@/lib/auth-helpers";
 import { prisma } from "@/lib/db";
 import { timeZoneOptions } from "@/lib/local-date";
 import ThemeSettings from "@/components/ThemeSettings";
+import InstallApp from "@/components/InstallApp";
 import SettingsForm from "@/components/SettingsForm";
 import UnitSetting from "@/components/UnitSetting";
 import DataManagementSection from "@/components/DataManagementSection";
@@ -63,6 +64,8 @@ export default async function SettingsPage() {
         userSettings={userSettings}
         timeZones={timeZoneOptions(user.timezone)}
       />
+
+      <InstallApp />
 
       <DataManagementSection />
 

@@ -1,5 +1,5 @@
 import AutoClear from "./AutoClear";
-import EmailForm from "./EmailForm";
+import SignInForm from "./SignInForm";
 import Image from "next/image";
 import Link from "next/link";
 import type { Metadata } from "next";
@@ -65,11 +65,11 @@ export default function SignInPage() {
                 Get Started
               </h2>
               <p className="text-white text-sm">
-                We&apos;ll send you a secure link to sign in
+                We&apos;ll email you a code and a sign-in link
               </p>
             </div>
             
-            <EmailForm />
+            <SignInForm />
             
             <div className="text-center">
               <p className="text-sm text-white">

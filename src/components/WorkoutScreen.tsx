@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { ArrowUp, Circle, CircleCheck, Minus, Plus, Trash2 } from "lucide-react";
 import { saveWorkout } from "@/app/(app)/dashboard/actions";
 import { saveRoutine } from "@/app/(app)/routine/actions";
+import InstallApp from "@/components/InstallApp";
 import ExercisePicker from "@/components/ExercisePicker";
 import { useThemeClasses } from "@/components/ThemeProvider";
 import { BUTTON, CARD, FIELD } from "@/components/styles";
@@ -387,6 +388,8 @@ export default function WorkoutScreen({
           )}
         </section>
       )}
+
+      {workout.finished && <InstallApp suggestion />}
 
       {!hasRoutine && (
         <section className={`${CARD} space-y-3`}>

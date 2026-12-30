@@ -61,6 +61,16 @@ model VerificationToken {
   @@unique([identifier, token])
 }
 
+// The 6-digit code sent with the sign-in link. One row per email
+model SignInCode {
+  email     String   @id
+  codeHash  String
+  expires   DateTime
+  triesLeft Int
+  dayTries  Int      @default(0) // wrong or right, across every code since dayStart
+  dayStart  DateTime @default(now())
+}
+
 model Habit {
   id          String  @id @default(cuid())
   userId      String

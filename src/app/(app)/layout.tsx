@@ -1,4 +1,5 @@
 import Link from "next/link";
+import InstallListener from "@/components/InstallListener";
 import Toaster from "@/components/Toaster";
 import ThemeProviderWrapper from "@/components/ThemeProviderWrapper";
 import Image from "next/image";
@@ -35,6 +36,7 @@ function AppLayoutContent({ children }: { children: React.ReactNode }) {
         {children}
       </main>
       <Toaster />
+      <InstallListener />
     </div>
   );
 }

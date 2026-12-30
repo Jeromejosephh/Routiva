@@ -16,6 +16,7 @@ export async function DELETE() {
       await tx.habitGroup.deleteMany({ where: { userId: user.id } });
       await tx.session.deleteMany({ where: { userId: user.id } });
       await tx.account.deleteMany({ where: { userId: user.id } });
+      if (user.email) await tx.signInCode.deleteMany({ where: { email: user.email } });
       await tx.user.delete({ where: { id: user.id } });
     });
 
