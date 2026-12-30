@@ -9,6 +9,8 @@ export async function DELETE() {
     if (res) return res;
 
     await prisma.$transaction(async (tx) => {
+      //workouts go first: exercises with logged workouts can't be deleted
+      await tx.workoutSession.deleteMany({ where: { userId: user.id } });
       await tx.habitLog.deleteMany({ where: { habit: { userId: user.id } } });
       await tx.habit.deleteMany({ where: { userId: user.id } });
       await tx.habitGroup.deleteMany({ where: { userId: user.id } });

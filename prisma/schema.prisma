@@ -23,11 +23,14 @@ model User {
   summaryWeeklyEnabled Boolean @default(false)
 
   habits    Habit[]
-  groups    HabitGroup[] @relation("UserGroups")
+  groups    HabitGroup[]     @relation("UserGroups")
+  exercises Exercise[]
+  splits    Split[]
+  workouts  WorkoutSession[]
   accounts  Account[]
   sessions  Session[]
-  createdAt DateTime  @default(now())
-  updatedAt DateTime  @updatedAt
+  createdAt DateTime         @default(now())
+  updatedAt DateTime         @updatedAt
 }
 
 model Account {
@@ -119,4 +122,113 @@ model HabitGroup {
 
   @@unique([userId, name])
   @@index([userId, order])
+}
+
+model Exercise {
+  id           String  @id @default(cuid())
+  userId       String
+  name         String
+  isBodyweight Boolean @default(false) // logged weight is then the added weight
+  weightStepKg Decimal @default(2.5) @db.Decimal(5, 2) // how much to add when progressing
+  isArchived   Boolean @default(false)
+
+  user User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  days DayExercise[]
+  logs ExerciseLog[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([userId, name])
+}
+
+model Split {
+  id       String  @id @default(cuid())
+  userId   String
+  name     String
+  isActive Boolean @default(false)
+
+  user User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  days SplitDay[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId, isActive])
+}
+
+// One block of the plan, e.g. "Push"
+model SplitDay {
+  id         String  @id @default(cuid())
+  splitId    String
+  name       String
+  order      Int     @default(0)
+  weekdays   Int[] // 0 = Sunday ... 6 = Saturday
+  targetReps Int     @default(8) // reach this on every set, then add weight
+  note       String?
+
+  split     Split            @relation(fields: [splitId], references: [id], onDelete: Cascade)
+  exercises DayExercise[]
+  workouts  WorkoutSession[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([splitId, order])
+}
+
+model DayExercise {
+  id         String @id @default(cuid())
+  splitDayId String
+  exerciseId String
+  order      Int    @default(0)
+  targetSets Int    @default(2)
+  targetReps Int? // overrides the day's target
+
+  splitDay SplitDay @relation(fields: [splitDayId], references: [id], onDelete: Cascade)
+  exercise Exercise @relation(fields: [exerciseId], references: [id], onDelete: Cascade)
+
+  @@unique([splitDayId, exerciseId])
+  @@index([splitDayId, order])
+}
+
+// One workout as it happened. Editing or deleting the plan never changes it.
+model WorkoutSession {
+  id         String    @id @default(cuid())
+  userId     String
+  splitDayId String?
+  dayName    String
+  localDate  String    @db.Char(10) // YYYY-MM-DD in the user's timezone
+  note       String?
+  startedAt  DateTime  @default(now())
+  finishedAt DateTime?
+
+  user     User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  splitDay SplitDay?     @relation(fields: [splitDayId], references: [id], onDelete: SetNull)
+  logs     ExerciseLog[]
+
+  @@unique([splitDayId, localDate]) // tapping start twice can't create two workouts
+  @@index([userId, localDate])
+}
+
+// One line of a workout: "Incline Smith 50kg 2x6".
+// Sets that differ are extra lines for the same exercise.
+model ExerciseLog {
+  id         String  @id @default(cuid())
+  sessionId  String
+  exerciseId String
+  order      Int     @default(0)
+  weightKg   Decimal @default(0) @db.Decimal(6, 2)
+  sets       Int
+  reps       Int
+  done       Boolean @default(false)
+
+  session  WorkoutSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  // NoAction: an exercise with history can't be deleted, only archived
+  exercise Exercise       @relation(fields: [exerciseId], references: [id], onDelete: NoAction)
+
+  updatedAt DateTime @updatedAt
+
+  @@index([sessionId, order])
+  @@index([exerciseId])
 }
