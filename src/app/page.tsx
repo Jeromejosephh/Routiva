@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import Logo from "@/components/Logo";
+import SiteCredit from "@/components/SiteCredit";
 import { LINK, PRIMARY } from "@/components/styles";
 
 const STEPS = [
@@ -48,6 +49,14 @@ function Phone({
   );
 }
 
+function GetStarted() {
+  return (
+    <Link href="/sign-in" className={`${PRIMARY} h-14! w-full px-8! text-lg sm:w-auto`}>
+      Get started, it&apos;s free
+    </Link>
+  );
+}
+
 export default function Home() {
   return (
     <>
@@ -60,19 +69,17 @@ export default function Home() {
 
       <main className="flex-1 w-full max-w-6xl mx-auto px-5">
         <section className="grid gap-12 pt-8 md:grid-cols-2 md:items-center md:pt-6">
-          <div className="animate-rise space-y-6">
+          <div className="space-y-6">
             <h1 className="text-[3.25rem] font-bold leading-none tracking-tight text-balance lg:text-7xl">
-              Transform Your Routine
+              Transform Your Gym Routine
             </h1>
             <p className="max-w-md text-lg text-muted text-pretty lg:text-xl">
               The simple gym tracker. Log your workout in a few taps and watch your lifts go up.
             </p>
-            <Link href="/sign-in" className={`${PRIMARY} h-14! w-full px-8! text-lg sm:w-auto`}>
-              Get started, it&apos;s free
-            </Link>
+            <GetStarted />
           </div>
 
-          <div className="animate-rise relative h-[28rem] overflow-hidden rounded-[2rem] bg-brand [animation-delay:100ms] md:h-[36rem]">
+          <div className="animate-lift relative h-[28rem] overflow-hidden rounded-[2rem] bg-brand md:h-[36rem]">
             <Phone
               src="/screens/today.jpg"
               alt="Today's workout, with two exercises ticked off"
@@ -105,8 +112,14 @@ export default function Home() {
             Add Routiva to your Home Screen, no app store needed. We&apos;ll show you how once
             you&apos;re in.
           </p>
+          <div className="mt-8">
+            <GetStarted />
+          </div>
         </section>
       </main>
+      <div className="pb-6">
+        <SiteCredit />
+      </div>
     </>
   );
 }
