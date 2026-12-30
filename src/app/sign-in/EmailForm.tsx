@@ -89,12 +89,12 @@ export default function EmailForm() {
         </label>
         <div className="relative">
           <input
-            className={`w-full rounded-xl border px-4 py-3 text-gray-900 dark:text-white bg-gray-50 dark:bg-gray-700 focus:outline-none focus:ring-2 transition-all duration-200 ${
+            className={`w-full rounded-xl border px-4 py-3 bg-gray-900 placeholder:text-gray-400! focus:outline-none focus:ring-2 transition-all duration-200 ${
               formState.status === 'error' 
-                ? 'border-red-500 focus:ring-red-500/20 bg-red-50 dark:bg-red-900/10' 
+                ? 'border-red-500 focus:ring-red-500/20' 
                 : formState.status === 'success' 
-                ? 'border-green-500 focus:ring-green-500/20 bg-green-50 dark:bg-green-900/10' 
-                : 'border-gray-200 dark:border-gray-600 focus:ring-blue-500/20 hover:border-gray-300 dark:hover:border-gray-500'
+                ? 'border-green-500 focus:ring-green-500/20' 
+                : 'border-gray-600 focus:ring-blue-500/20 hover:border-gray-500'
             }`}
             type="email"
             placeholder="Enter your email address"
@@ -141,7 +141,7 @@ export default function EmailForm() {
         disabled={isLoading}
         className={`w-full rounded-xl py-3 px-4 font-semibold transition-all duration-200 transform ${
           isLoading 
-            ? 'bg-gray-300 dark:bg-gray-600 cursor-not-allowed scale-100' 
+            ? 'bg-gray-600 cursor-not-allowed scale-100' 
             : 'bg-gradient-to-r from-blue-400 to-blue-700 hover:from-blue-500 hover:to-blue-800 hover:scale-[1.02] active:scale-[0.98] shadow-lg hover:shadow-xl'
         } text-white disabled:opacity-50`}
         aria-busy={isLoading}

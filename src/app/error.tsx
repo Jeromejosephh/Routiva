@@ -48,7 +48,7 @@ export default function Error({
             <summary className="cursor-pointer text-sm text-white/60">
               Error Details (Development)
             </summary>
-            <pre className="mt-2 p-4 bg-gray-100 rounded text-xs overflow-auto">
+            <pre className="mt-2 p-4 bg-gray-900 rounded text-xs overflow-auto">
               {error.message}
               {error.stack && `\n\nStack trace:\n${error.stack}`}
             </pre>
