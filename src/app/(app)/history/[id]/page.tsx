@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import DeleteWorkout from "@/components/DeleteWorkout";
 import WorkoutScreen from "@/components/WorkoutScreen";
@@ -18,10 +17,7 @@ export default async function PastWorkoutPage({ params }: { params: Promise<{ id
   if (!workout) notFound();
 
   return (
-    <div className="space-y-4 max-w-xl mx-auto">
-      <Link href="/history" className="inline-flex min-h-11 items-center underline">
-        Back to history
-      </Link>
+    <div className="space-y-4">
       <WorkoutScreen
         isPast
         userId={user.id}

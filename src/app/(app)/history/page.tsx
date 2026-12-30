@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { CalendarDays } from "lucide-react";
+import EmptyState from "@/components/EmptyState";
 import { BUTTON, CARD } from "@/components/styles";
 import { requireUser } from "@/lib/auth-helpers";
 import { dateWithYear } from "@/lib/history";
@@ -29,67 +31,51 @@ export default async function HistoryPage({
   const workouts = found.slice(0, show);
   const unit = user.weightUnit === "lb" ? "lb" : "kg";
   const today = toLocalDate(new Date(), isValidTimeZone(user.timezone) ? user.timezone : "UTC");
-  const idByName = new Map(exercises.own.map((e) => [e.name, e.id]));
+
+  if (workouts.length === 0) {
+    return (
+      <EmptyState
+        icon={CalendarDays}
+        title="No workouts yet"
+        text="Every workout you log is kept here."
+      />
+    );
+  }
 
   return (
-    <div className="space-y-4 max-w-xl mx-auto">
-      <h1 className="text-xl font-semibold">History</h1>
-      {workouts.length === 0 && (
-        <section className={`${CARD} space-y-3`}>
-          <p>Your workouts show up here once you tick something off.</p>
-          <Link href="/dashboard" className={BUTTON}>
-            Go to Today
-          </Link>
-        </section>
-      )}
+    <div className="space-y-3">
       {workouts.map((workout) => (
-        <section key={workout.id} className={CARD}>
-          <div className="flex items-start justify-between gap-3">
-            <div className="min-w-0">
-              <h2 className="text-lg font-semibold break-words">{workout.dayName}</h2>
-              <p className="text-sm text-gray-300!">{dateWithYear(workout.localDate, today)}</p>
-            </div>
-            <Link
-              href={`/history/${workout.id}`}
-              className={BUTTON}
-              aria-label={`Edit ${workout.dayName}, ${dateWithYear(workout.localDate, today)}`}
-            >
-              Edit
-            </Link>
+        <Link key={workout.id} href={`/history/${workout.id}`} className={`${CARD} block`}>
+          <div className="flex items-baseline justify-between gap-3">
+            <h2 className="text-lg font-semibold min-w-0 break-words">{workout.dayName}</h2>
+            <p className="shrink-0 text-sm text-muted">{dateWithYear(workout.localDate, today)}</p>
           </div>
-          <ul className="mt-2">
+          <ul className="mt-2 space-y-1.5 text-muted tabular-nums">
             {workout.lines
               .filter((line) => line.done)
               .map((line, i) => (
-                <li key={i} className="border-t border-gray-600">
-                  <Link
-                    href={`/progress/${idByName.get(line.name)}`}
-                    className="min-h-11 py-2 flex items-center gap-3 tabular-nums"
-                  >
-                    <span className="flex-1 min-w-0 break-words">{line.name}</span>
-                    <span>
-                      {formatWeight(
-                        line.weightKg,
-                        exercises.info[line.name.toLowerCase()].isBodyweight,
-                        unit
-                      )}
-                    </span>
-                    <span className="w-12 text-right">
-                      {line.sets}×{line.reps}
-                    </span>
-                  </Link>
+                <li key={i} className="flex gap-3">
+                  <span className="flex-1 min-w-0 break-words">{line.name}</span>
+                  <span>
+                    {formatWeight(
+                      line.weightKg,
+                      exercises.info[line.name.toLowerCase()].isBodyweight,
+                      unit
+                    )}
+                  </span>
+                  <span className="w-12 text-right">
+                    {line.sets}×{line.reps}
+                  </span>
                 </li>
               ))}
           </ul>
           {workout.note && (
-            <p className="mt-2 text-sm text-gray-300! whitespace-pre-line break-words">
-              {workout.note}
-            </p>
+            <p className="mt-3 text-sm whitespace-pre-line break-words">{workout.note}</p>
           )}
-        </section>
+        </Link>
       ))}
       {found.length > show && (
-        <Link href={`/history?show=${show + PAGE}`} scroll={false} className={BUTTON}>
+        <Link href={`/history?show=${show + PAGE}`} scroll={false} className={`${BUTTON} w-full`}>
           Show older workouts
         </Link>
       )}

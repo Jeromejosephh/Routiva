@@ -47,34 +47,28 @@ export default async function ExercisePage({ params }: { params: Promise<{ id: s
   const metrics: Metric[] = isBodyweight ? ["reps", "weight"] : ["weight", "max"];
 
   return (
-    <div className="space-y-4 max-w-xl mx-auto">
-      <Link href="/progress" className="inline-flex min-h-11 items-center underline">
-        Back to progress
-      </Link>
-      <h1 className="text-2xl font-semibold break-words">{exercise.name}</h1>
+    <div className="space-y-3">
+      <h1 className="mb-4 text-2xl font-bold break-words">{exercise.name}</h1>
       {entries.length > 0 ? (
         <section className={CARD}>
           <ExerciseChart entries={entries} metrics={metrics} unit={unit} />
         </section>
       ) : (
-        <p>Nothing logged yet.</p>
+        <p className="text-muted">Nothing logged yet.</p>
       )}
-      <section className={CARD}>
-        <WeightStep exerciseId={id} saved={Number(exercise.weightStepKg)} unit={unit} />
-      </section>
       {entries.length > 0 && (
-        <section className={CARD}>
-          <h2 className="font-semibold">Every time</h2>
-          <ul className="mt-2">
+        <section className={`${CARD} pb-1!`}>
+          <h2 className="text-lg font-semibold">Every time</h2>
+          <ul className="mt-1 divide-y divide-line">
             {[...entries].reverse().map((entry) => (
-              <li key={entry.workoutId} className="border-t border-gray-600">
+              <li key={entry.workoutId}>
                 <Link
                   href={`/history/${entry.workoutId}`}
                   className="min-h-12 py-2 flex items-center gap-3 tabular-nums"
                 >
                   <span className="flex-1 min-w-0">
                     {dateWithYear(entry.localDate, today)}
-                    <span className="block text-sm text-gray-300! break-words">{entry.dayName}</span>
+                    <span className="block text-sm text-muted break-words">{entry.dayName}</span>
                   </span>
                   <span className="text-right">
                     {entry.sets.map((set, i) => (
@@ -89,6 +83,9 @@ export default async function ExercisePage({ params }: { params: Promise<{ id: s
           </ul>
         </section>
       )}
+      <section className={CARD}>
+        <WeightStep exerciseId={id} saved={Number(exercise.weightStepKg)} unit={unit} />
+      </section>
     </div>
   );
 }

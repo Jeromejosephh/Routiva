@@ -2,13 +2,16 @@
 
 import type { Metadata, Viewport } from "next";
 
+import { Geist } from "next/font/google";
 import { Analytics } from "@vercel/analytics/react";
 import "./globals.css";
 import SiteCredit from "@/components/SiteCredit";
 
+const geist = Geist({ subsets: ["latin"], variable: "--font-geist-sans" });
+
 export const metadata: Metadata = {
   title: {
-    default: 'Routiva | Free Gym Routine Tracker',
+    default: 'Routiva | Transform Your Routine',
     template: 'Routiva | %s'
   },
   description:
@@ -29,7 +32,7 @@ export const metadata: Metadata = {
     type: 'website',
     locale: 'en_US',
     url: 'https://routiva.app',
-    title: 'Routiva - Free Gym Routine Tracker',
+    title: 'Routiva | Transform Your Routine',
     description:
       'Log your gym workouts as fast as typing them in Notes. Your last weights are already filled in, and you can see when to add more. Free, no ads.',
     siteName: 'Routiva',
@@ -57,11 +60,11 @@ export const metadata: Metadata = {
     ],
   },
   manifest: "/manifest.json",
-  appleWebApp: { title: "Routiva" },
+  appleWebApp: { title: "Routiva", capable: true, statusBarStyle: "black" },
 };
 
 export const viewport: Viewport = {
-  themeColor: "#000515",
+  themeColor: "#070b16",
   width: "device-width",
   initialScale: 1,
   //lets the bottom tabs sit clear of the iPhone home bar
@@ -70,8 +73,8 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" suppressHydrationWarning>
-      <body className="relative min-h-screen bg-[#0F1C2E]">
+    <html lang="en" className={geist.variable}>
+      <body>
         {children}
         <SiteCredit />
         <Analytics />

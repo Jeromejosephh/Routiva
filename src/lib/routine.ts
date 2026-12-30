@@ -64,6 +64,7 @@ export function emptyDay(id: string, name: string): RoutineDay {
 }
 
 type Template = {
+  id: string; //used in setup links: /routine?start=full-body
   name: string;
   summary: string;
   days: { name: string; exercises: string[] }[];
@@ -92,22 +93,34 @@ const lower = {
 
 export const TEMPLATES: Template[] = [
   {
+    id: "full-body",
     name: "Full body",
-    summary: "3 days",
+    summary: "3 days a week",
     days: [
       { name: "Day A", exercises: ["Back Squat", "Bench Press", "Barbell Row", "Lateral Raise"] },
       { name: "Day B", exercises: ["Deadlift", "Overhead Press", "Lat Pulldown", "Leg Curl"] },
       { name: "Day C", exercises: ["Leg Press", "Incline Dumbbell Press", "Seated Cable Row", "Bicep Curl"] },
     ],
   },
-  { name: "Upper / Lower", summary: "2 days, repeated", days: [upper, lower] },
-  { name: "Push / Pull / Legs", summary: "3 days", days: [push, pull, legs] },
+  { id: "upper-lower", name: "Upper / Lower", summary: "2 or 4 days a week", days: [upper, lower] },
+  { id: "push-pull-legs", name: "Push / Pull / Legs", summary: "3 or 6 days a week", days: [push, pull, legs] },
   {
+    id: "five-day",
     name: "Push / Pull / Legs + Upper / Lower",
-    summary: "5 days",
+    summary: "5 days a week",
     days: [push, pull, legs, upper, lower],
   },
 ];
+
+export const findTemplate = (id: string | undefined) => TEMPLATES.find((t) => t.id === id);
+
+//true until someone has a routine or has ticked off their first exercise
+export function needsSetup(
+  hasRoutine: boolean,
+  workouts: { lines: { done: boolean }[] }[]
+): boolean {
+  return !hasRoutine && !workouts.some((w) => w.lines.some((line) => line.done));
+}
 
 export function routineFromTemplate(template: Template, newId: () => string): Routine {
   return {

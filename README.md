@@ -5,9 +5,9 @@ A free gym routine tracker that's as quick as typing your workout into Notes.
 **Live:** https://routiva.app
 
 <p>
-  <img src="public/app-today.jpg" alt="Today's workout" width="240" />
-  <img src="public/app-progress.jpg" alt="Progress chart for one exercise" width="240" />
-  <img src="public/app-routine.jpg" alt="Routine setup" width="240" />
+  <img src="public/screens/today.jpg" alt="Today's workout" width="240" />
+  <img src="public/screens/progress.jpg" alt="Progress chart for one exercise" width="240" />
+  <img src="public/screens/routine.jpg" alt="Routine setup" width="240" />
 </p>
 
 ## What it does

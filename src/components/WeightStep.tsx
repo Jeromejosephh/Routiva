@@ -2,8 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { setWeightStep } from "@/app/(app)/history/actions";
-import { useThemeClasses } from "@/components/ThemeProvider";
-import { BUTTON } from "@/components/styles";
+import Choice from "@/components/Choice";
 import { toast } from "@/lib/toast";
 import { stepFor, WEIGHT_STEPS, type WeightUnit } from "@/lib/workout";
 
@@ -16,12 +15,10 @@ export default function WeightStep({
   saved: number;
   unit: WeightUnit;
 }) {
-  const theme = useThemeClasses();
   const [step, setStep] = useState(saved);
   const [saving, startSaving] = useTransition();
 
   function choose(next: number) {
-    if (next === step) return;
     const before = step;
     setStep(next);
     startSaving(async () => {
@@ -35,25 +32,16 @@ export default function WeightStep({
   }
 
   return (
-    <div role="group" aria-labelledby="step-label">
-      <h2 id="step-label" className="font-semibold">
-        Add weight in steps of
-      </h2>
-      <div className="mt-3 grid grid-cols-4 gap-2">
-        {WEIGHT_STEPS.map((option) => (
-          <button
-            key={option}
-            type="button"
-            disabled={saving}
-            aria-pressed={option === step}
-            className={`${BUTTON} ${option === step ? theme.accent : ""}`}
-            onClick={() => choose(option)}
-          >
-            {stepFor(option, unit)}
-            {unit}
-          </button>
-        ))}
-      </div>
+    <div>
+      <h2 className="text-lg font-semibold">Go up by</h2>
+      <p className="mt-1 mb-3 text-sm text-muted">The next weight we suggest for this exercise.</p>
+      <Choice
+        label="Go up by"
+        options={WEIGHT_STEPS.map((kg) => ({ value: kg, label: `${stepFor(kg, unit)}${unit}` }))}
+        value={step}
+        disabled={saving}
+        onChange={choose}
+      />
     </div>
   );
 }

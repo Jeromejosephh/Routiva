@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { FIELD } from "@/components/styles";
+import { Plus } from "lucide-react";
+import { BUTTON, FIELD } from "@/components/styles";
 import { findExercises } from "@/lib/routine";
 
 export default function ExercisePicker({
@@ -9,14 +10,17 @@ export default function ExercisePicker({
   label,
   names,
   taken,
+  startOpen = false,
   onPick,
 }: {
   id: string;
   label: string;
   names: string[];
   taken: string[];
+  startOpen?: boolean; //show the search box straight away instead of a button
   onPick: (name: string) => void;
 }) {
+  const [open, setOpen] = useState(startOpen);
   const [query, setQuery] = useState("");
   const typed = query.trim().replace(/\s+/g, " ");
   const same = (a: string) => (b: string) => a.toLowerCase() === b.toLowerCase();
@@ -27,21 +31,30 @@ export default function ExercisePicker({
   function pick(name: string) {
     onPick(name);
     setQuery("");
+    setOpen(startOpen);
+  }
+
+  if (!open) {
+    return (
+      <button type="button" className={`${BUTTON} w-full`} onClick={() => setOpen(true)}>
+        <Plus size={18} aria-hidden /> {label}
+      </button>
+    );
   }
 
   return (
     <div>
-      <label htmlFor={id} className="block text-sm mb-1">
-        {label}
-      </label>
       <input
         id={id}
+        aria-label={label}
         className={FIELD}
         value={query}
         maxLength={60}
         autoComplete="off"
-        placeholder="Search or type your own"
+        autoFocus={!startOpen}
+        placeholder="Search, or type your own exercise"
         onChange={(e) => setQuery(e.target.value)}
+        onBlur={() => query === "" && setOpen(startOpen)}
         onKeyDown={(e) => {
           if (e.key !== "Enter") return;
           e.preventDefault();
@@ -52,14 +65,10 @@ export default function ExercisePicker({
         }}
       />
       {typed !== "" && (
-        <ul className="border border-t-0 rounded-b divide-y divide-gray-700">
+        <ul className="mt-2 rounded-xl border border-line divide-y divide-line">
           {options.map((name) => (
             <li key={name}>
-              <button
-                type="button"
-                className="w-full min-h-11 px-3 text-left hover:bg-gray-700"
-                onClick={() => pick(name)}
-              >
+              <button type="button" className="w-full min-h-12 px-3 text-left" onClick={() => pick(name)}>
                 {name}
               </button>
             </li>
@@ -68,14 +77,14 @@ export default function ExercisePicker({
             <li>
               <button
                 type="button"
-                className="w-full min-h-11 px-3 text-left hover:bg-gray-700"
+                className="w-full min-h-12 px-3 text-left text-brand-text"
                 onClick={() => pick(typed)}
               >
                 Add “{typed}”
               </button>
             </li>
           )}
-          {isTaken(typed) && <li className="px-3 py-3 text-sm">Already on this day</li>}
+          {isTaken(typed) && <li className="p-3 text-sm text-muted">Already on this day</li>}
         </ul>
       )}
     </div>

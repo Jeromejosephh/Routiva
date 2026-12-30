@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import RoutineEditor from "@/components/RoutineEditor";
+import Setup from "@/components/Setup";
 import { requireUser } from "@/lib/auth-helpers";
 import { prisma } from "@/lib/db";
 import { STARTER_EXERCISES } from "@/lib/exercises";
+import { emptyDay, findTemplate, routineFromTemplate, type Routine } from "@/lib/routine";
 
 export const metadata: Metadata = {
   title: "Routine",
@@ -10,7 +12,19 @@ export const metadata: Metadata = {
   alternates: { canonical: "/routine" },
 };
 
-export default async function RoutinePage() {
+const newId = () => crypto.randomUUID();
+
+function newRoutine(start: string | undefined): Routine | null {
+  if (start === "own") return { id: newId(), name: "My routine", days: [emptyDay(newId(), "Day 1")] };
+  const template = findTemplate(start);
+  return template ? routineFromTemplate(template, newId) : null;
+}
+
+export default async function RoutinePage({
+  searchParams,
+}: {
+  searchParams: Promise<{ start?: string }>;
+}) {
   const user = await requireUser("/routine");
   const [split, exercises] = await Promise.all([
     prisma.split.findFirst({
@@ -41,28 +55,31 @@ export default async function RoutinePage() {
     (name) => !ownKeys.has(name.toLowerCase())
   );
 
+  const saved: Routine | null = split && {
+    id: split.id,
+    name: split.name,
+    days: split.days.map((day) => ({
+      id: day.id,
+      name: day.name,
+      weekdays: day.weekdays,
+      targetReps: day.targetReps,
+      note: day.note ?? "",
+      exercises: day.exercises.map((e) => ({
+        name: e.exercise.name,
+        targetSets: e.targetSets,
+      })),
+    })),
+  };
+  const { start } = await searchParams;
+  const routine = saved ?? newRoutine(start);
+  if (!routine) return <Setup />;
+
   return (
-    <div className="space-y-4 max-w-xl mx-auto">
-      <RoutineEditor
-        saved={
-          split && {
-            id: split.id,
-            name: split.name,
-            days: split.days.map((day) => ({
-              id: day.id,
-              name: day.name,
-              weekdays: day.weekdays,
-              targetReps: day.targetReps,
-              note: day.note ?? "",
-              exercises: day.exercises.map((e) => ({
-                name: e.exercise.name,
-                targetSets: e.targetSets,
-              })),
-            })),
-          }
-        }
-        exerciseNames={[...own, ...starters]}
-      />
-    </div>
+    <RoutineEditor
+      key={saved ? "saved" : start}
+      start={routine}
+      isNew={!saved}
+      exerciseNames={[...own, ...starters]}
+    />
   );
 }

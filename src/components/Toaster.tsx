@@ -13,10 +13,10 @@ type Item = {
 };
 
 const variantStyles: Record<ToastVariant, string> = {
-  info: "border-zinc-700 bg-black/85 text-white",
-  success: "border-emerald-600 bg-emerald-600/15 text-emerald-200",
-  error: "border-red-600 bg-red-600/15 text-red-200",
-  warning: "border-amber-500 bg-amber-500/15 text-amber-200",
+  info: "border-line bg-raised",
+  success: "border-line bg-raised",
+  error: "border-danger bg-raised text-danger",
+  warning: "border-line bg-raised",
 };
 
 const variantIcon: Record<ToastVariant, React.ReactNode> = {
@@ -73,14 +73,14 @@ export default function Toaster() {
 
   return (
     <div
-      className="fixed inset-x-0 top-3 z-50 flex flex-col items-center gap-2 pointer-events-none"
+      className="fixed inset-x-0 top-[calc(0.75rem+env(safe-area-inset-top))] z-50 flex flex-col items-center gap-2 pointer-events-none"
       aria-live="polite"
       aria-atomic="true"
     >
       {items.map((it) => (
         <div
           key={it.id}
-          className={`pointer-events-auto rounded border px-3 py-2 text-sm shadow-md backdrop-blur-sm transition-all duration-300 ease-out translate-y-0 opacity-100 ${variantStyles[it.variant]}`}
+          className={`pointer-events-auto rounded-xl border px-4 py-3 text-sm shadow-lg transition-all duration-300 ease-out translate-y-0 opacity-100 ${variantStyles[it.variant]}`}
           role="status"
         >
           <div className="flex items-center gap-2">

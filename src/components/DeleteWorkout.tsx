@@ -2,9 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Trash2 } from "lucide-react";
 import { deleteWorkout } from "@/app/(app)/history/actions";
-import { BUTTON } from "@/components/styles";
 import { discardWorkout } from "@/components/useWorkoutSaving";
 
 export default function DeleteWorkout({ userId, id }: { userId: string; id: string }) {
@@ -26,10 +24,10 @@ export default function DeleteWorkout({ userId, id }: { userId: string; id: stri
 
   return (
     <div>
-      <button type="button" className={BUTTON} disabled={deleting} onClick={remove}>
-        <Trash2 size={16} aria-hidden /> {deleting ? "Deleting..." : "Delete workout"}
+      <button type="button" className="min-h-11 text-sm font-medium text-danger" disabled={deleting} onClick={remove}>
+        {deleting ? "Deleting..." : "Delete workout"}
       </button>
-      <p role="alert" className="mt-2 text-sm text-red-300! empty:hidden">
+      <p role="alert" className="mt-2 text-sm text-danger empty:hidden">
         {error}
       </p>
     </div>

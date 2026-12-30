@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { ChevronRight, TrendingUp } from "lucide-react";
+import EmptyState from "@/components/EmptyState";
 import { WeekBars } from "@/components/ProgressCharts";
-import { BUTTON, CARD } from "@/components/styles";
+import { CARD } from "@/components/styles";
 import { requireUser } from "@/lib/auth-helpers";
 import { addDays, weeklyTotals } from "@/lib/history";
 import { isValidTimeZone, startOfWeek, toLocalDate } from "@/lib/local-date";
@@ -42,62 +44,45 @@ export default async function ProgressPage() {
 
   if (exercises.length === 0) {
     return (
-      <div className="space-y-4 max-w-xl mx-auto">
-        <h1 className="text-xl font-semibold">Progress</h1>
-        <section className={`${CARD} space-y-3`}>
-          <p>Your charts start after your first workout.</p>
-          <Link href="/dashboard" className={BUTTON}>
-            Go to Today
-          </Link>
-        </section>
-      </div>
+      <EmptyState
+        icon={TrendingUp}
+        title="Nothing to chart yet"
+        text="See your lifts go up after your first workout."
+      />
     );
   }
 
   return (
-    <div className="space-y-4 max-w-xl mx-auto">
-      <h1 className="text-xl font-semibold">Progress</h1>
+    <div className="space-y-3">
       <section className={CARD}>
         <WeekBars
-          title="Workouts a week"
-          suffix=""
-          weeks={weeks.map((w) => ({ weekStart: w.weekStart, value: w.workouts }))}
-        />
-      </section>
-      <section className={`${CARD} space-y-3`}>
-        <WeekBars
-          title="Volume a week"
-          suffix={unit}
           weeks={weeks.map((w) => ({
             weekStart: w.weekStart,
-            value: Math.round(fromKg(w.volumeKg, unit)),
+            workouts: w.workouts,
+            volume: Math.round(fromKg(w.volumeKg, unit)),
           }))}
+          unit={unit}
         />
-        <p className="text-sm text-gray-300!">
-          Weight × sets × reps. Your own bodyweight isn&apos;t counted.
-        </p>
       </section>
-      <section className={CARD}>
-        <div className="flex items-baseline justify-between gap-3">
-          <h2 className="font-semibold">Exercises</h2>
-          <span className="text-sm text-gray-300!">Best</span>
-        </div>
-        <ul className="mt-2">
+      <section className={`${CARD} pb-1!`}>
+        <h2 className="text-lg font-semibold">Your best</h2>
+        <ul className="mt-1 divide-y divide-line">
           {exercises.map(({ id, name, isBodyweight }) => {
             const best = bestFor.get(id);
             const weightKg = Number(best?.weightKg ?? 0);
             return (
-              <li key={id} className="border-t border-gray-600">
+              <li key={id}>
                 <Link
                   href={`/progress/${id}`}
-                  className="min-h-12 py-2 flex items-center gap-3 tabular-nums"
+                  className="min-h-13 py-2 flex items-center gap-2 tabular-nums"
                 >
                   <span className="flex-1 min-w-0 break-words">{name}</span>
-                  <span>
+                  <span className="font-medium">
                     {isBodyweight && weightKg === 0
                       ? `${best?.reps} reps`
                       : formatWeight(weightKg, isBodyweight, unit)}
                   </span>
+                  <ChevronRight size={18} className="shrink-0 text-muted" aria-hidden />
                 </Link>
               </li>
             );

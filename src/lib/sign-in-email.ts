@@ -31,7 +31,7 @@ If you didn't ask for this email, you can ignore it.`,
       <p style="color: #111827; margin: 12px 0 24px; font-size: 36px; font-weight: 700; letter-spacing: 6px;">${code}</p>
       <p style="${muted}">Or sign in on this device:</p>
       <p style="margin: 12px 0 24px;">
-        <a href="${href}" style="display: inline-block; background: #000000; color: white; padding: 14px 32px; text-decoration: none; border-radius: 6px; font-weight: 600; font-size: 16px;">Sign in</a>
+        <a href="${href}" style="display: inline-block; background: #2463eb; color: white; padding: 14px 32px; text-decoration: none; border-radius: 6px; font-weight: 600; font-size: 16px;">Sign in</a>
       </p>
       <p style="${muted}">If the button doesn't work, copy this link into your browser:</p>
       <p style="margin: 8px 0 24px; word-break: break-all;"><a href="${href}" style="color: #2563eb; font-size: 13px;">${href}</a></p>

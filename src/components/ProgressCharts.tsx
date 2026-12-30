@@ -1,8 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { BUTTON } from "@/components/styles";
-import { useThemeClasses } from "@/components/ThemeProvider";
+import Choice from "@/components/Choice";
 import { chartPoints, niceTicks, type ExerciseEntry, type Metric } from "@/lib/history";
 import { formatLocalDate } from "@/lib/local-date";
 import { fromKg, type WeightUnit } from "@/lib/workout";
@@ -28,7 +27,6 @@ export function ExerciseChart({
   metrics: Metric[];
   unit: WeightUnit;
 }) {
-  const theme = useThemeClasses();
   const [metric, setMetric] = useState(metrics[0]);
   const [picked, setPicked] = useState<number | null>(null);
 
@@ -56,23 +54,16 @@ export function ExerciseChart({
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap gap-2" role="group" aria-label="What to show">
-        {metrics.map((option) => (
-          <button
-            key={option}
-            type="button"
-            aria-pressed={option === metric}
-            className={`${BUTTON} ${option === metric ? theme.accent : ""}`}
-            onClick={() => setMetric(option)}
-          >
-            {LABELS[option]}
-          </button>
-        ))}
-      </div>
+      <Choice
+        label="What to show"
+        options={metrics.map((option) => ({ value: option, label: LABELS[option] }))}
+        value={metric}
+        onChange={setMetric}
+      />
 
       <p>
         <span className="text-2xl font-semibold tabular-nums">{readout}</span>{" "}
-        <span className="text-sm text-gray-300!">{formatLocalDate(point.localDate)}</span>
+        <span className="text-sm text-muted">{formatLocalDate(point.localDate)}</span>
       </p>
 
       <div className="flex gap-2 text-xs tabular-nums">
@@ -80,7 +71,7 @@ export function ExerciseChart({
           {ticks.map((tick) => (
             <span
               key={tick}
-              className="absolute right-0 -translate-y-1/2 text-gray-300!"
+              className="absolute right-0 -translate-y-1/2 text-muted"
               style={{ top: `${y(tick)}%` }}
             >
               {tick.toLocaleString("en-NZ")}
@@ -109,12 +100,12 @@ export function ExerciseChart({
             {ticks.map((tick) => (
               <span
                 key={tick}
-                className="absolute inset-x-0 border-t border-gray-700"
+                className="absolute inset-x-0 border-t border-line"
                 style={{ top: `${y(tick)}%` }}
               />
             ))}
             <span
-              className="absolute inset-y-0 border-l border-gray-400"
+              className="absolute inset-y-0 border-l border-muted"
               style={{ left: `${x(index)}%` }}
             />
             <svg
@@ -138,13 +129,13 @@ export function ExerciseChart({
               points.length <= 20 || i === index ? (
                 <span
                   key={p.localDate}
-                  className={`absolute -translate-x-1/2 -translate-y-1/2 rounded-full ring-2 ring-gray-800 ${i === index ? "size-3" : "size-2"}`}
+                  className={`absolute -translate-x-1/2 -translate-y-1/2 rounded-full ring-2 ring-card ${i === index ? "size-3" : "size-2"}`}
                   style={{ left: `${x(i)}%`, top: `${y(p.value)}%`, backgroundColor: MARK }}
                 />
               ) : null
             )}
           </div>
-          <div className="mt-2 flex justify-between text-gray-300!" aria-hidden>
+          <div className="mt-2 flex justify-between text-muted" aria-hidden>
             <span>{shortDate(points[0].localDate)}</span>
             {points.length > 1 && <span>{shortDate(points[points.length - 1].localDate)}</span>}
           </div>
@@ -154,51 +145,59 @@ export function ExerciseChart({
   );
 }
 
-export function WeekBars({
-  title,
-  weeks,
-  suffix,
-}: {
-  title: string;
-  weeks: { weekStart: string; value: number }[];
-  suffix: string;
-}) {
+type Week = { weekStart: string; workouts: number; volume: number };
+
+export function WeekBars({ weeks, unit }: { weeks: Week[]; unit: WeightUnit }) {
+  const [shown, setShown] = useState<"workouts" | "volume">("workouts");
   const [picked, setPicked] = useState(weeks.length - 1);
-  const highest = Math.max(1, ...weeks.map((week) => week.value));
-  const week = weeks[picked];
+  const highest = Math.max(1, ...weeks.map((week) => week[shown]));
   const weekName = (i: number) =>
-    i === weeks.length - 1 ? "This week" : `Week of ${shortDate(weeks[i].weekStart)}`;
-  const text = (value: number) => `${value.toLocaleString("en-NZ")}${suffix}`;
+    i === weeks.length - 1 ? "this week" : `week of ${shortDate(weeks[i].weekStart)}`;
+  const text = (week: Week) =>
+    shown === "volume"
+      ? `${week.volume.toLocaleString("en-NZ")}${unit}`
+      : `${week.workouts} ${week.workouts === 1 ? "workout" : "workouts"}`;
 
   return (
-    <div className="space-y-3">
-      <h2 className="font-semibold">{title}</h2>
+    <div className="space-y-4">
+      <Choice
+        label="What to show"
+        options={[
+          { value: "workouts", label: "Workouts" },
+          { value: "volume", label: "Total lifted" },
+        ]}
+        value={shown}
+        onChange={setShown}
+      />
       <p>
-        <span className="text-2xl font-semibold tabular-nums">{text(week.value)}</span>{" "}
-        <span className="text-sm text-gray-300!">{weekName(picked)}</span>
+        <span className="text-2xl font-semibold tabular-nums">{text(weeks[picked])}</span>{" "}
+        <span className="text-sm text-muted">{weekName(picked)}</span>
       </p>
-      <div className="flex h-28 border-b border-gray-500" role="group" aria-label={title}>
-        {weeks.map(({ weekStart, value }, i) => (
+      <div className="flex h-28 border-b border-line" role="group" aria-label="Last 8 weeks">
+        {weeks.map((week, i) => (
           <button
-            key={weekStart}
+            key={week.weekStart}
             type="button"
             aria-pressed={i === picked}
-            aria-label={`${weekName(i)}: ${text(value)}`}
+            aria-label={`${text(week)}, ${weekName(i)}`}
             className="flex-1 flex items-end justify-center"
             onClick={() => setPicked(i)}
             onPointerEnter={() => setPicked(i)}
           >
             <span
-              className={`w-3/5 max-w-6 rounded-t ${i === picked ? "" : "opacity-60"}`}
-              style={{ height: `${(value / highest) * 100}%`, backgroundColor: MARK }}
+              className={`w-3/5 max-w-6 rounded-t transition-[height] ${i === picked ? "" : "opacity-50"}`}
+              style={{ height: `${(week[shown] / highest) * 100}%`, backgroundColor: MARK }}
             />
           </button>
         ))}
       </div>
-      <div className="flex justify-between text-xs text-gray-300!" aria-hidden>
+      <div className="flex justify-between text-xs text-muted" aria-hidden>
         <span>{shortDate(weeks[0].weekStart)}</span>
         <span>This week</span>
       </div>
+      {shown === "volume" && (
+        <p className="text-sm text-muted">Weight × sets × reps, without your own bodyweight.</p>
+      )}
     </div>
   );
 }

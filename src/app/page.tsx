@@ -1,88 +1,113 @@
 import Image from "next/image";
 import Link from "next/link";
-import { BUTTON, CARD } from "@/components/styles";
+import Logo from "@/components/Logo";
+import { LINK, PRIMARY } from "@/components/styles";
 
-const SHOTS = [
+const STEPS = [
   {
-    src: "/app-today.jpg",
-    alt: "A leg day in Routiva: five exercises with weight, sets and reps, two of them ticked off",
-    title: "Tick it off",
-    text: "Today's workout opens with last time's weights and reps filled in. Same again? One tap.",
+    title: "Pick a routine",
+    text: "Choose a ready-made one or build your own.",
+    image: "/screens/routine.jpg",
+    alt: "A routine with its days and exercises",
   },
   {
-    src: "/app-progress.jpg",
-    alt: "A chart of squat weight going up from 72.5kg to 80kg over eight weeks",
-    title: "See it go up",
-    text: "Every exercise keeps its full log and a chart. An arrow shows when you're ready for more weight.",
+    title: "Tap what you did",
+    text: "Your last weights, sets and reps are already there.",
+    image: "/screens/log.jpg",
+    alt: "Changing the weight, sets and reps of an exercise",
   },
   {
-    src: "/app-routine.jpg",
-    alt: "The routine page with three days and the exercises for the first one",
-    title: "Make it yours",
-    text: "Any split, any exercises, any days. Start from a template, build your own, or just log today.",
+    title: "Lift more",
+    text: "See your progress and when it's time to add weight.",
+    image: "/screens/progress.jpg",
+    alt: "A chart of squat weights going up over eight weeks",
   },
 ];
 
-const FACTS = [
-  { title: "Free", text: "No ads, no paid plan, and your data is never sold." },
-  { title: "On your Home Screen", text: "Add it to your phone and it opens like an app." },
-  { title: "Your data", text: "Download your workouts as a spreadsheet any time." },
-];
+function Phone({
+  src,
+  alt,
+  className,
+  priority,
+}: {
+  src: string;
+  alt: string;
+  className: string;
+  priority?: boolean;
+}) {
+  return (
+    <Image
+      src={src}
+      alt={alt}
+      width={780}
+      height={1560}
+      sizes="300px"
+      priority={priority}
+      className={`h-auto rounded-[2.25rem] border-[6px] border-ink ring-1 ring-line ${className}`}
+    />
+  );
+}
 
 export default function Home() {
   return (
-    <main className="mx-auto max-w-5xl px-4 py-10 sm:py-16 space-y-14">
-      <header className="space-y-6 text-center">
-        <div className="flex items-center justify-center gap-3">
-          <Image
-            src="/Routivalogo.png"
-            alt=""
-            width={48}
-            height={48}
-            className="rounded-xl"
-            priority
-          />
-          <span className="text-2xl font-bold">Routiva</span>
-        </div>
-        <h1 className="mx-auto max-w-2xl text-3xl sm:text-5xl font-bold text-balance">
-          Your gym log, as quick as your Notes app
-        </h1>
-        <p className="mx-auto max-w-xl text-lg text-gray-300! text-pretty">
-          Routiva remembers what you lifted last time, so you can log a workout in a few taps and get
-          back to it. Free, and it works with any routine.
-        </p>
-        <Link href="/sign-in" className={`${BUTTON} bg-blue-600 hover:bg-blue-700! px-8 font-semibold`}>
-          Start for free
+    <>
+      <header className="w-full max-w-6xl mx-auto h-16 px-5 flex items-center justify-between md:h-20">
+        <Logo />
+        <Link href="/sign-in" className={`${LINK} min-h-11 inline-flex items-center font-medium`}>
+          Sign in
         </Link>
-        <p className="text-sm text-gray-300!">Just your email. No password.</p>
       </header>
 
-      <section aria-label="How it works" className="grid gap-10 sm:grid-cols-3 sm:gap-6">
-        {SHOTS.map(({ src, alt, title, text }, i) => (
-          <div key={src} className="space-y-4 text-center">
-            <Image
-              src={src}
-              alt={alt}
-              width={780}
-              height={1560}
-              sizes="(min-width: 640px) 300px, 280px"
-              priority={i === 0}
-              className="mx-auto h-auto w-full max-w-[280px] rounded-3xl border border-gray-700"
-            />
-            <h2 className="text-xl font-semibold">{title}</h2>
-            <p className="mx-auto max-w-xs text-gray-300!">{text}</p>
+      <main className="flex-1 w-full max-w-6xl mx-auto px-5">
+        <section className="grid gap-12 pt-8 md:grid-cols-2 md:items-center md:pt-6">
+          <div className="animate-rise space-y-6">
+            <h1 className="text-[3.25rem] font-bold leading-none tracking-tight text-balance lg:text-7xl">
+              Transform Your Routine
+            </h1>
+            <p className="max-w-md text-lg text-muted text-pretty lg:text-xl">
+              The simple gym tracker. As quick as your Notes app, but it remembers every lift for
+              you.
+            </p>
+            <Link href="/sign-in" className={`${PRIMARY} h-14! w-full px-8! text-lg sm:w-auto`}>
+              Get started, it&apos;s free
+            </Link>
           </div>
-        ))}
-      </section>
 
-      <section aria-label="Good to know" className="grid gap-4 sm:grid-cols-3">
-        {FACTS.map(({ title, text }) => (
-          <div key={title} className={CARD}>
-            <h2 className="font-semibold">{title}</h2>
-            <p className="mt-1 text-sm text-gray-300!">{text}</p>
+          <div className="animate-rise relative h-[28rem] overflow-hidden rounded-[2rem] bg-brand [animation-delay:100ms] md:h-[36rem]">
+            <Phone
+              src="/screens/today.jpg"
+              alt="Today's workout, with two exercises ticked off"
+              priority
+              className="absolute left-1/2 top-10 w-[270px] -translate-x-1/2 md:top-14 md:w-[320px]"
+            />
           </div>
-        ))}
-      </section>
-    </main>
+        </section>
+
+        <section aria-labelledby="how" className="pt-20 md:pt-32">
+          <h2 id="how" className="text-3xl font-bold tracking-tight md:text-5xl">
+            Set up in a few minutes
+          </h2>
+          <ol className="mt-8 grid gap-4 md:mt-12 md:grid-cols-3">
+            {STEPS.map(({ title, text, image, alt }) => (
+              <li key={title} className="h-[27rem] overflow-hidden rounded-[2rem] bg-card p-6 lg:p-8">
+                <h3 className="text-xl font-semibold">{title}</h3>
+                <p className="mt-1 text-muted text-pretty">{text}</p>
+                <Phone src={image} alt={alt} className="mx-auto mt-8 w-[240px]" />
+              </li>
+            ))}
+          </ol>
+        </section>
+
+        <section className="py-20 text-center md:py-32">
+          <h2 className="text-3xl font-bold tracking-tight text-balance md:text-5xl">
+            Opens like an app
+          </h2>
+          <p className="mx-auto mt-3 max-w-md text-lg text-muted text-pretty">
+            Add Routiva to your Home Screen, no app store needed. We&apos;ll show you how once
+            you&apos;re in.
+          </p>
+        </section>
+      </main>
+    </>
   );
 }

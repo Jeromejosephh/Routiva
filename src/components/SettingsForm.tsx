@@ -1,7 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useThemeClasses } from "@/components/ThemeProvider";
+import { toast } from "@/lib/toast";
 
 interface SettingsFormProps {
   userSettings: {
@@ -11,7 +11,6 @@ interface SettingsFormProps {
 }
 
 export default function SettingsForm({ userSettings, timeZones }: SettingsFormProps) {
-  const themeClasses = useThemeClasses();
   const router = useRouter();
 
   async function handleSubmit(formData: FormData) {
@@ -28,40 +27,30 @@ export default function SettingsForm({ userSettings, timeZones }: SettingsFormPr
       router.refresh();
     } catch (error) {
       console.error('Failed to update settings:', error);
-      alert('Failed to update settings. Please try again.');
+      toast({ message: "Couldn't save that. Try again.", variant: "error" });
     }
   }
 
   return (
-    <form action={handleSubmit} className="border rounded-lg p-6 backdrop-blur-sm bg-gray-800/80">
-      <h2 className="text-lg font-semibold mb-4">Preferences</h2>
-
-      <div className="space-y-4">
-        <div>
-          <label htmlFor="timezone" className="block text-sm font-medium mb-1 text-gray-900 dark:text-white">
-            Timezone
-          </label>
-          <select
-            id="timezone"
-            name="timezone"
-            defaultValue={userSettings?.timezone || "UTC"}
-            className="w-full border rounded px-3 py-2 bg-gray-700 text-gray-900 dark:text-white border-gray-300 dark:border-gray-600"
-          >
-            {timeZones.map((zone) => (
-              <option key={zone} value={zone}>
-                {zone.replaceAll("_", " ")}
-              </option>
-            ))}
-          </select>
-        </div>
-      </div>
-
-      <button
-        type="submit"
-        className={`mt-6 ${themeClasses.button} text-white px-4 py-2 rounded`}
+    <form action={handleSubmit} className="flex items-center justify-between gap-4">
+      <label htmlFor="timezone" className="font-medium">
+        Timezone
+      </label>
+      <select
+        key={userSettings?.timezone}
+        id="timezone"
+        name="timezone"
+        defaultValue={userSettings?.timezone || "UTC"}
+        className="h-11 min-w-0 max-w-56 rounded-xl bg-raised px-3 text-sm"
+        //saves as soon as you pick one
+        onChange={(e) => e.currentTarget.form?.requestSubmit()}
       >
-        Save Preferences
-      </button>
+        {timeZones.map((zone) => (
+          <option key={zone} value={zone}>
+            {zone.replaceAll("_", " ")}
+          </option>
+        ))}
+      </select>
     </form>
   );
 }

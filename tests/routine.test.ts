@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   findExercises,
+  findTemplate,
+  needsSetup,
   planRoutineSave,
   routineFromTemplate,
   routineSchema,
@@ -176,5 +178,25 @@ describe("saveRoutine", () => {
       "Add at least one day"
     );
     expect((await saveRoutine(null)).error).toBeTruthy();
+  });
+});
+
+describe("first-time setup", () => {
+  it("finds the template a setup link asks for", () => {
+    expect(findTemplate("full-body")?.name).toBe("Full body");
+    expect(findTemplate("nope")).toBeUndefined();
+    expect(findTemplate(undefined)).toBeUndefined();
+  });
+
+  it("gives every template its own link", () => {
+    const ids = TEMPLATES.map((t) => t.id);
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+
+  it("only asks people who have no routine and have never logged anything", () => {
+    expect(needsSetup(false, [])).toBe(true);
+    expect(needsSetup(true, [])).toBe(false);
+    expect(needsSetup(false, [{ lines: [{ done: true }] }])).toBe(false);
+    expect(needsSetup(false, [{ lines: [{ done: false }] }])).toBe(true);
   });
 });

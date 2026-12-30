@@ -1,30 +1,24 @@
 "use client";
 
 import { useEffect, useState, useTransition } from "react";
-import Link from "next/link";
-import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Minus, Plus, Trash2 } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ChevronDown, Plus } from "lucide-react";
 import { saveRoutine } from "@/app/(app)/routine/actions";
 import ExercisePicker from "@/components/ExercisePicker";
-import { useThemeClasses } from "@/components/ThemeProvider";
-import { ACTION_BAR, BUTTON, CARD, FIELD } from "@/components/styles";
-import {
-  emptyDay,
-  routineFromTemplate,
-  TEMPLATES,
-  type Routine,
-  type RoutineDay,
-} from "@/lib/routine";
+import NumberStepper from "@/components/NumberStepper";
+import { ACTION_BAR, BUTTON, CARD, FIELD, ON, PRIMARY } from "@/components/styles";
+import { emptyDay, type Routine, type RoutineDay } from "@/lib/routine";
 import { toast } from "@/lib/toast";
 
 //Monday first, using JavaScript's day numbers (0 = Sunday)
 const WEEKDAYS = [
-  [1, "Mon"],
-  [2, "Tue"],
-  [3, "Wed"],
-  [4, "Thu"],
-  [5, "Fri"],
-  [6, "Sat"],
-  [0, "Sun"],
+  [1, "Monday"],
+  [2, "Tuesday"],
+  [3, "Wednesday"],
+  [4, "Thursday"],
+  [5, "Friday"],
+  [6, "Saturday"],
+  [0, "Sunday"],
 ] as const;
 
 const newId = () => crypto.randomUUID();
@@ -36,86 +30,85 @@ function move<T>(list: T[], from: number, to: number): T[] {
 }
 
 export default function RoutineEditor({
-  saved,
+  start,
+  isNew,
   exerciseNames,
 }: {
-  saved: Routine | null;
+  start: Routine;
+  isNew: boolean; //picked just now and not saved yet
   exerciseNames: string[];
 }) {
-  const theme = useThemeClasses();
-  const [routine, setRoutine] = useState(saved);
+  const router = useRouter();
+  const [routine, setRoutine] = useState(start);
   const [dayIndex, setDayIndex] = useState(0);
-  const [dirty, setDirty] = useState(false);
+  const [edited, setEdited] = useState(false);
   const [error, setError] = useState("");
   const [saving, startSaving] = useTransition();
 
   useEffect(() => {
-    if (!dirty) return;
+    if (!edited) return;
     const warn = (event: BeforeUnloadEvent) => event.preventDefault();
+    //the tabs don't reload the page, so they need their own warning
+    const warnOnLink = (event: MouseEvent) => {
+      if (!(event.target as Element).closest("a")) return;
+      if (confirm("Leave without saving your changes?")) return;
+      event.preventDefault();
+      event.stopPropagation();
+    };
     window.addEventListener("beforeunload", warn);
-    return () => window.removeEventListener("beforeunload", warn);
-  }, [dirty]);
+    document.addEventListener("click", warnOnLink, true);
+    return () => {
+      window.removeEventListener("beforeunload", warn);
+      document.removeEventListener("click", warnOnLink, true);
+    };
+  }, [edited]);
 
-  function change(next: Routine | null) {
-    setRoutine(next);
-    setDirty(next !== null);
+  const day = routine.days[dayIndex];
+
+  function setDays(days: RoutineDay[]) {
+    setRoutine({ ...routine, days });
+    setEdited(true);
     setError("");
   }
 
-  if (!routine) return <StartChoice onStart={change} />;
-
-  const day = routine.days[dayIndex];
-  const setDays = (days: RoutineDay[]) => change({ ...routine, days });
   const setDay = (changes: Partial<RoutineDay>) =>
     setDays(routine.days.map((d, i) => (i === dayIndex ? { ...d, ...changes } : d)));
 
   function moveDay(to: number) {
-    setDays(move(routine!.days, dayIndex, to));
+    setDays(move(routine.days, dayIndex, to));
     setDayIndex(to);
   }
 
   function removeDay() {
     const hasExercises = day.exercises.length > 0;
     if (hasExercises && !confirm(`Remove ${day.name || "this day"}? Past workouts are kept.`)) return;
-    setDays(routine!.days.filter((_, i) => i !== dayIndex));
+    setDays(routine.days.filter((_, i) => i !== dayIndex));
     setDayIndex(Math.max(0, dayIndex - 1));
   }
 
   function save() {
-    const sent = routine;
     startSaving(async () => {
-      const result = await saveRoutine(sent).catch(() => ({
-        error: "Couldn't reach Routiva. Check your connection and try again.",
+      const result = await saveRoutine(routine).catch(() => ({
+        error: "No connection. Try again.",
       }));
       if (result.error) return setError(result.error);
-      setDirty(false);
-      toast({ message: "Routine saved", variant: "success" });
+      setEdited(false);
+      if (isNew) router.push("/dashboard");
+      else toast({ message: "Routine saved", variant: "success" });
     });
   }
 
   return (
-    <fieldset disabled={saving} className="space-y-4 min-w-0">
-      <h1 className="text-xl font-semibold">Your routine</h1>
-      <div>
-        <label htmlFor="routine-name" className="block text-sm mb-1">
-          Routine name
-        </label>
-        <input
-          id="routine-name"
-          className={FIELD}
-          value={routine.name}
-          maxLength={50}
-          onChange={(e) => change({ ...routine, name: e.target.value })}
-        />
-      </div>
-
+    <div className="flex-1 flex flex-col">
+    <fieldset disabled={saving} className="contents">
+    <div className="flex-1 flex flex-col gap-4">
       <div className="flex flex-wrap gap-2" role="group" aria-label="Days">
         {routine.days.map((d, i) => (
           <button
             key={d.id}
             type="button"
             aria-pressed={i === dayIndex}
-            className={`${BUTTON} ${i === dayIndex ? theme.accent : ""}`}
+            className={`${BUTTON} ${i === dayIndex ? ON : ""}`}
             onClick={() => setDayIndex(i)}
           >
             {d.name || "Unnamed"}
@@ -124,13 +117,13 @@ export default function RoutineEditor({
         {routine.days.length < 14 && (
           <button
             type="button"
-            className={BUTTON}
+            className={`${BUTTON} bg-transparent!`}
             onClick={() => {
               setDays([...routine.days, emptyDay(newId(), `Day ${routine.days.length + 1}`)]);
               setDayIndex(routine.days.length);
             }}
           >
-            <Plus size={16} aria-hidden /> Day
+            <Plus size={16} aria-hidden /> Add day
           </button>
         )}
       </div>
@@ -142,110 +135,53 @@ export default function RoutineEditor({
           exerciseNames={exerciseNames}
           onChange={setDay}
           actions={
-            <>
+            <div className="flex items-center gap-2">
+              {routine.days.length > 1 && (
+                <>
+                  <button
+                    type="button"
+                    className={BUTTON}
+                    aria-label="Move day earlier"
+                    disabled={dayIndex === 0}
+                    onClick={() => moveDay(dayIndex - 1)}
+                  >
+                    <ArrowLeft size={16} aria-hidden />
+                  </button>
+                  <button
+                    type="button"
+                    className={BUTTON}
+                    aria-label="Move day later"
+                    disabled={dayIndex === routine.days.length - 1}
+                    onClick={() => moveDay(dayIndex + 1)}
+                  >
+                    <ArrowRight size={16} aria-hidden />
+                  </button>
+                </>
+              )}
               <button
                 type="button"
-                className={BUTTON}
-                aria-label="Move day earlier"
-                disabled={dayIndex === 0}
-                onClick={() => moveDay(dayIndex - 1)}
+                className="ml-auto h-11 px-2 text-sm font-medium text-danger"
+                onClick={removeDay}
               >
-                <ArrowLeft size={16} aria-hidden />
+                Remove day
               </button>
-              <button
-                type="button"
-                className={BUTTON}
-                aria-label="Move day later"
-                disabled={dayIndex === routine.days.length - 1}
-                onClick={() => moveDay(dayIndex + 1)}
-              >
-                <ArrowRight size={16} aria-hidden />
-              </button>
-              <button type="button" className={`${BUTTON} ml-auto`} onClick={removeDay}>
-                <Trash2 size={16} aria-hidden /> Remove day
-              </button>
-            </>
+            </div>
           }
         />
       )}
 
-      <div className={`${ACTION_BAR} space-y-2`}>
-        <p role="alert" className="text-sm text-red-300! empty:hidden">
-          {error}
-        </p>
-        <div className="flex items-center gap-3">
-          <button
-            type="button"
-            className={`${theme.button} h-11 px-5 rounded font-medium disabled:opacity-40`}
-            disabled={!dirty}
-            onClick={save}
-          >
-            {saving ? "Saving..." : "Save routine"}
+      {(isNew || edited) && (
+        <div className={`${ACTION_BAR} mt-auto flex-wrap`}>
+          <p role="alert" className="w-full text-sm text-danger empty:hidden">
+            {error}
+          </p>
+          <button type="button" className={`${PRIMARY} flex-1`} onClick={save}>
+            {saving ? "Saving..." : isNew ? "Save and start training" : "Save changes"}
           </button>
-          <span className="text-sm">{dirty ? "Not saved yet" : "Saved"}</span>
-          {!saved && dirty && (
-            <button
-              type="button"
-              className="ml-auto h-11 px-2 text-sm underline"
-              onClick={() => {
-                setDayIndex(0);
-                change(null);
-              }}
-            >
-              Start again
-            </button>
-          )}
         </div>
-      </div>
+      )}
+    </div>
     </fieldset>
-  );
-}
-
-function StartChoice({ onStart }: { onStart: (routine: Routine) => void }) {
-  const theme = useThemeClasses();
-  return (
-    <div className="space-y-4">
-      <h1 className="text-xl font-semibold">How do you want to start?</h1>
-      <section className={`${CARD} space-y-3`}>
-        <h2 className="font-semibold">Build my own</h2>
-        <p className="text-sm">Any days, any exercises, in any order.</p>
-        <button
-          type="button"
-          className={`${theme.button} h-11 px-5 rounded font-medium`}
-          onClick={() =>
-            onStart({ id: newId(), name: "My routine", days: [emptyDay(newId(), "Day 1")] })
-          }
-        >
-          Start from scratch
-        </button>
-      </section>
-
-      <section className={`${CARD} space-y-3`}>
-        <h2 className="font-semibold">Use a template</h2>
-        <p className="text-sm">Just a starting point. You can change everything.</p>
-        <ul className="space-y-2">
-          {TEMPLATES.map((template) => (
-            <li key={template.name}>
-              <button
-                type="button"
-                className="w-full min-h-11 px-3 py-2 border rounded flex items-center justify-between gap-3 text-left hover:bg-gray-700"
-                onClick={() => onStart(routineFromTemplate(template, newId))}
-              >
-                <span>{template.name}</span>
-                <span className="text-sm shrink-0">{template.summary}</span>
-              </button>
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      <section className={`${CARD} space-y-3`}>
-        <h2 className="font-semibold">Just log today</h2>
-        <p className="text-sm">No plan needed. You can turn it into a routine afterwards.</p>
-        <Link href="/dashboard" className={BUTTON}>
-          Go to Today
-        </Link>
-      </section>
     </div>
   );
 }
@@ -274,191 +210,200 @@ function DayEditor({
     setSwapping(false);
   }
 
+  function moveRow(from: number, to: number) {
+    setExercises(move(exercises, from, to));
+    setOpenRow(to);
+  }
+
   return (
-    <section className={`${CARD} space-y-4`}>
-      <div>
-        <label htmlFor="day-name" className="block text-sm mb-1">
-          Day name
-        </label>
-        <input
-          id="day-name"
-          className={FIELD}
-          value={day.name}
-          maxLength={30}
-          onChange={(e) => onChange({ name: e.target.value })}
-        />
-      </div>
-
-      <div role="group" aria-labelledby="weekdays-label">
-        <p id="weekdays-label" className="text-sm mb-1">
-          Days of the week (optional)
-        </p>
-        <div className="grid grid-cols-7 gap-1">
-          {WEEKDAYS.map(([number, label]) => {
-            const on = day.weekdays.includes(number);
-            return (
-              <button
-                key={number}
-                type="button"
-                aria-pressed={on}
-                className={`h-11 border rounded text-xs ${on ? "bg-white text-gray-900!" : "hover:bg-gray-700"}`}
-                onClick={() =>
-                  onChange({
-                    weekdays: on
-                      ? day.weekdays.filter((d) => d !== number)
-                      : [...day.weekdays, number],
-                  })
-                }
-              >
-                {label}
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      <div>
-        <h2 className="text-sm mb-1">Exercises</h2>
-        <ol className="border-t border-gray-600">
-          {exercises.map((exercise, index) => (
-            <li key={exercise.name} className="border-b border-gray-600">
-              <button
-                type="button"
-                className="w-full min-h-12 py-2 flex items-center justify-between gap-3 text-left"
-                aria-expanded={openRow === index}
-                onClick={() => toggleRow(index)}
-              >
-                <span className="min-w-0 break-words">{exercise.name}</span>
-                <span className="text-sm shrink-0 tabular-nums">
-                  {exercise.targetSets} {exercise.targetSets === 1 ? "set" : "sets"}
-                </span>
-              </button>
-              {openRow === index && (
-                <div className="pb-3 space-y-3">
-                  <div className="flex flex-wrap gap-2">
-                    <button
-                      type="button"
-                      className={BUTTON}
-                      aria-label="One set fewer"
-                      disabled={exercise.targetSets <= 1}
-                      onClick={() => updateRow(index, { targetSets: exercise.targetSets - 1 })}
-                    >
-                      <Minus size={16} aria-hidden />
-                    </button>
-                    <button
-                      type="button"
-                      className={BUTTON}
-                      aria-label="One set more"
-                      disabled={exercise.targetSets >= 20}
-                      onClick={() => updateRow(index, { targetSets: exercise.targetSets + 1 })}
-                    >
-                      <Plus size={16} aria-hidden />
-                    </button>
-                    <button
-                      type="button"
-                      className={BUTTON}
-                      aria-label="Move up"
-                      disabled={index === 0}
-                      onClick={() => {
-                        setExercises(move(exercises, index, index - 1));
-                        setOpenRow(index - 1);
-                      }}
-                    >
-                      <ArrowUp size={16} aria-hidden />
-                    </button>
-                    <button
-                      type="button"
-                      className={BUTTON}
-                      aria-label="Move down"
-                      disabled={index === exercises.length - 1}
-                      onClick={() => {
-                        setExercises(move(exercises, index, index + 1));
-                        setOpenRow(index + 1);
-                      }}
-                    >
-                      <ArrowDown size={16} aria-hidden />
-                    </button>
-                    <button
-                      type="button"
-                      className={BUTTON}
-                      aria-expanded={swapping}
-                      onClick={() => setSwapping(!swapping)}
-                    >
-                      Swap
-                    </button>
-                    <button
-                      type="button"
-                      className={BUTTON}
-                      aria-label={`Remove ${exercise.name}`}
-                      onClick={() => {
-                        setExercises(exercises.filter((_, i) => i !== index));
-                        setOpenRow(null);
-                      }}
-                    >
-                      <Trash2 size={16} aria-hidden />
-                    </button>
-                  </div>
-                  {swapping && (
-                    <ExercisePicker
-                      id="swap-exercise"
-                      label={`Swap ${exercise.name} for`}
-                      names={exerciseNames}
-                      taken={exercises.map((e) => e.name)}
-                      onPick={(name) => {
-                        updateRow(index, { name });
-                        setSwapping(false);
-                      }}
+    <>
+      <section className={`${CARD} space-y-3`}>
+        {exercises.length > 0 && (
+          <ol className="-mt-2 divide-y divide-line" aria-label={`Exercises on ${day.name}`}>
+            {exercises.map((exercise, index) => (
+              <li key={exercise.name}>
+                <button
+                  type="button"
+                  className="w-full min-h-13 py-2 flex items-center gap-3 text-left"
+                  aria-expanded={openRow === index}
+                  onClick={() => toggleRow(index)}
+                >
+                  <span className="flex-1 min-w-0 break-words font-medium">{exercise.name}</span>
+                  <span className="shrink-0 text-sm text-muted tabular-nums">
+                    {exercise.targetSets} {exercise.targetSets === 1 ? "set" : "sets"}
+                  </span>
+                  <ChevronDown
+                    size={18}
+                    className={`shrink-0 text-muted transition ${openRow === index ? "rotate-180" : ""}`}
+                    aria-hidden
+                  />
+                </button>
+                {openRow === index && (
+                  <div className="pb-4 space-y-3 animate-appear">
+                    <NumberStepper
+                      label="Sets"
+                      value={exercise.targetSets}
+                      min={1}
+                      max={20}
+                      onChange={(targetSets) => updateRow(index, { targetSets })}
                     />
-                  )}
-                </div>
-              )}
-            </li>
-          ))}
-        </ol>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        className={BUTTON}
+                        aria-label="Move up"
+                        disabled={index === 0}
+                        onClick={() => moveRow(index, index - 1)}
+                      >
+                        <ArrowUp size={16} aria-hidden />
+                      </button>
+                      <button
+                        type="button"
+                        className={BUTTON}
+                        aria-label="Move down"
+                        disabled={index === exercises.length - 1}
+                        onClick={() => moveRow(index, index + 1)}
+                      >
+                        <ArrowDown size={16} aria-hidden />
+                      </button>
+                      <button
+                        type="button"
+                        className={BUTTON}
+                        aria-expanded={swapping}
+                        onClick={() => setSwapping(!swapping)}
+                      >
+                        Swap
+                      </button>
+                      <button
+                        type="button"
+                        className="ml-auto h-11 px-2 text-sm font-medium text-danger"
+                        onClick={() => {
+                          setExercises(exercises.filter((_, i) => i !== index));
+                          setOpenRow(null);
+                        }}
+                      >
+                        Remove
+                      </button>
+                    </div>
+                    {swapping && (
+                      <ExercisePicker
+                        startOpen
+                        id="swap-exercise"
+                        label={`Swap ${exercise.name} for`}
+                        names={exerciseNames}
+                        taken={exercises.map((e) => e.name)}
+                        onPick={(name) => {
+                          updateRow(index, { name });
+                          setSwapping(false);
+                        }}
+                      />
+                    )}
+                  </div>
+                )}
+              </li>
+            ))}
+          </ol>
+        )}
         {exercises.length < 30 && (
-          <div className="mt-3">
-            <ExercisePicker
-              id="add-exercise"
-              label="Add an exercise"
-              names={exerciseNames}
-              taken={exercises.map((e) => e.name)}
-              onPick={(name) => setExercises([...exercises, { name, targetSets: 2 }])}
+          <ExercisePicker
+            key={exercises.length === 0 ? "first" : "more"}
+            startOpen={exercises.length === 0}
+            id="add-exercise"
+            label="Add exercise"
+            names={exerciseNames}
+            taken={exercises.map((e) => e.name)}
+            onPick={(name) => setExercises([...exercises, { name, targetSets: 2 }])}
+          />
+        )}
+      </section>
+
+      <details className={`${CARD} group`}>
+        <summary className="-m-4 p-4 flex items-center justify-between font-medium list-none [&::-webkit-details-marker]:hidden">
+          Day options
+          <ChevronDown size={18} className="text-muted transition group-open:rotate-180" aria-hidden />
+        </summary>
+        <div className="mt-6 space-y-5">
+          <div>
+            <label htmlFor="day-name" className="block text-sm font-medium mb-2">
+              Name
+            </label>
+            <input
+              id="day-name"
+              className={FIELD}
+              value={day.name}
+              maxLength={30}
+              onChange={(e) => onChange({ name: e.target.value })}
             />
           </div>
-        )}
-      </div>
 
-      <div>
-        <label htmlFor="target-reps" className="block text-sm mb-1">
-          Add weight after reaching this many reps (optional)
-        </label>
-        <input
-          id="target-reps"
-          className={FIELD}
-          inputMode="numeric"
-          placeholder="No target"
-          value={day.targetReps ?? ""}
-          onChange={(e) => {
-            const digits = e.target.value.replace(/\D/g, "").slice(0, 3);
-            onChange({ targetReps: digits ? Number(digits) : null });
-          }}
-        />
-      </div>
+          <div role="group" aria-labelledby="weekdays-label">
+            <p id="weekdays-label" className="text-sm font-medium">
+              Train on
+            </p>
+            <p className="text-sm text-muted">Leave empty to do your days in order.</p>
+            <div className="mt-2 grid grid-cols-7 gap-1">
+              {WEEKDAYS.map(([number, name]) => {
+                const on = day.weekdays.includes(number);
+                return (
+                  <button
+                    key={number}
+                    type="button"
+                    aria-pressed={on}
+                    aria-label={name}
+                    className={`h-11 rounded-xl bg-raised text-sm font-medium transition ${on ? ON : "text-muted"}`}
+                    onClick={() =>
+                      onChange({
+                        weekdays: on
+                          ? day.weekdays.filter((d) => d !== number)
+                          : [...day.weekdays, number],
+                      })
+                    }
+                  >
+                    {name[0]}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
 
-      <div>
-        <label htmlFor="day-note" className="block text-sm mb-1">
-          Note (optional)
-        </label>
-        <input
-          id="day-note"
-          className={FIELD}
-          value={day.note}
-          maxLength={200}
-          onChange={(e) => onChange({ note: e.target.value })}
-        />
-      </div>
+          <div>
+            <label htmlFor="target-reps" className="block text-sm font-medium">
+              Rep goal
+            </label>
+            <p id="target-reps-help" className="text-sm text-muted">
+              Reach it on every set and we&apos;ll suggest more weight.
+            </p>
+            <input
+              id="target-reps"
+              className={`${FIELD} mt-2`}
+              inputMode="numeric"
+              placeholder="None"
+              aria-describedby="target-reps-help"
+              value={day.targetReps ?? ""}
+              onChange={(e) => {
+                const digits = e.target.value.replace(/\D/g, "").slice(0, 3);
+                onChange({ targetReps: digits ? Number(digits) : null });
+              }}
+            />
+          </div>
 
-      <div className="flex gap-2">{actions}</div>
-    </section>
+          <div>
+            <label htmlFor="day-note" className="block text-sm font-medium mb-2">
+              Reminder to yourself
+            </label>
+            <input
+              id="day-note"
+              className={FIELD}
+              placeholder="Shown when you train this day"
+              value={day.note}
+              maxLength={200}
+              onChange={(e) => onChange({ note: e.target.value })}
+            />
+          </div>
+
+          {actions}
+        </div>
+      </details>
+    </>
   );
 }

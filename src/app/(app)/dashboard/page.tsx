@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
+import Setup from "@/components/Setup";
 import TimezoneSync from "@/components/TimezoneSync";
 import WorkoutScreen from "@/components/WorkoutScreen";
 import { requireUser } from "@/lib/auth-helpers";
 import { prisma } from "@/lib/db";
 import { isValidTimeZone, toLocalDate } from "@/lib/local-date";
+import { needsSetup } from "@/lib/routine";
 import {
   buildWorkout,
   latestSets,
@@ -23,7 +25,11 @@ export const metadata: Metadata = {
 //enough to find last time's numbers for every day of a long routine
 const RECENT_WORKOUTS = 60;
 
-export default async function TodayPage() {
+export default async function TodayPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ log?: string }>;
+}) {
   const user = await requireUser();
   const timezone = isValidTimeZone(user.timezone) ? user.timezone : "UTC";
   const now = new Date();
@@ -61,14 +67,25 @@ export default async function TodayPage() {
     })),
   }));
 
+  const sync = <TimezoneSync userId={user.id} savedTimezone={user.timezone} />;
+  const isNewHere = !workouts.some((w) => w.lines.some((line) => line.done));
+  if (needsSetup(days.length > 0, workouts) && !(await searchParams).log) {
+    return (
+      <>
+        {sync}
+        <Setup canSkip />
+      </>
+    );
+  }
+
   const { dayId, isRestDay } = pickDay(days, workouts, today, now);
   const views = [...days, null].map((day) =>
     buildWorkout(day, workouts, today, now, crypto.randomUUID())
   );
 
   return (
-    <div className="max-w-xl mx-auto">
-      <TimezoneSync userId={user.id} savedTimezone={user.timezone} />
+    <>
+      {sync}
       <WorkoutScreen
         key={today}
         userId={user.id}
@@ -80,7 +97,8 @@ export default async function TodayPage() {
         exerciseNames={exercises.names}
         exerciseInfo={exercises.info}
         latest={latestSets(workouts)}
+        showHelp={isNewHere}
       />
-    </div>
+    </>
   );
 }

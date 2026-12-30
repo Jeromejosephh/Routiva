@@ -21,8 +21,8 @@ export default function InstallApp({ suggestion = false }: { suggestion?: boolea
   const dismissedBefore = useSyncExternalStore(subscribe, wasDismissed, () => true);
   const [closed, setClosed] = useState(false);
 
-  if (option === null) return null;
-  if (suggestion && (closed || dismissedBefore || option === "installed" || option === "other")) {
+  if (option === null || option === "installed") return null;
+  if (suggestion && (closed || dismissedBefore || option === "other")) {
     return null;
   }
 
@@ -36,9 +36,9 @@ export default function InstallApp({ suggestion = false }: { suggestion?: boolea
   }
 
   return (
-    <section className={`${CARD} space-y-3 ${suggestion ? "" : "p-6!"}`}>
+    <section className={`${CARD} space-y-3`}>
       <div className="flex items-start justify-between gap-3">
-        <h2 className="text-lg font-semibold">Add Routiva to your Home Screen</h2>
+        <h2 className="font-medium">Add Routiva to your Home Screen</h2>
         {suggestion && (
           <button
             type="button"
@@ -51,28 +51,27 @@ export default function InstallApp({ suggestion = false }: { suggestion?: boolea
         )}
       </div>
 
-      {option === "installed" && <p className="text-sm">You&apos;re all set. It&apos;s installed.</p>}
       {option === "other" && (
-        <p className="text-sm">
-          Open routiva.app on your phone, sign in, and come back to this page for the steps.
+        <p className="text-sm text-muted">
+          Open this page on your phone to see how.
         </p>
       )}
       {option === "button" && (
         <>
-          <p className="text-sm">It opens full screen, like any other app. It&apos;s free.</p>
+          <p className="text-sm text-muted">It opens full screen, like any other app. It&apos;s free.</p>
           <button type="button" className={BUTTON} onClick={() => void install()}>
             Add to Home Screen
           </button>
         </>
       )}
       {option === "android" && (
-        <ol className="list-decimal pl-5 space-y-1 text-sm">
+        <ol className="list-decimal pl-5 space-y-1 text-sm text-muted">
           <li>Open your browser&apos;s menu (⋮).</li>
           <li>Tap Add to Home screen or Install app.</li>
         </ol>
       )}
       {option === "ios" && (
-        <ol className="list-decimal pl-5 space-y-1 text-sm">
+        <ol className="list-decimal pl-5 space-y-1 text-sm text-muted">
           <li>Tap the Share button. On newer iPhones it&apos;s in the ••• menu.</li>
           <li>Scroll down and tap Add to Home Screen.</li>
           <li>Open Routiva from your Home Screen and sign in with the code we email you.</li>
