@@ -1,4 +1,5 @@
 import { Check } from "lucide-react";
+import Increase from "@/components/Increase";
 import { CARD } from "@/components/styles";
 import type { summarise } from "@/lib/summary";
 import { formatWeight, fromKg, type WeightUnit } from "@/lib/workout";
@@ -67,9 +68,12 @@ export default function WorkoutSummary({
       )}
 
       {addNextTime.length > 0 && (
-        <p className="mt-6 text-left text-muted">
-          Add weight next time: {addNextTime.join(", ")}.
-        </p>
+        <div className="mt-6 text-left">
+          <h3 className="font-semibold">
+            <Increase>next time</Increase>
+          </h3>
+          <p className="mt-1 text-muted">{addNextTime.join(", ")}</p>
+        </div>
       )}
     </section>
   );

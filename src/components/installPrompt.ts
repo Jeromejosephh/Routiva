@@ -1,3 +1,4 @@
+import { useSyncExternalStore } from "react";
 import { installOption, type InstallOption } from "@/lib/install";
 
 type InstallEvent = Event & { prompt: () => Promise<{ outcome: string }> };
@@ -20,7 +21,7 @@ if (typeof window !== "undefined") {
   });
 }
 
-export function getInstallOption(): InstallOption {
+function getInstallOption(): InstallOption {
   return installOption({
     userAgent: navigator.userAgent,
     touchPoints: navigator.maxTouchPoints,
@@ -43,4 +44,9 @@ export async function install() {
 export function subscribe(listener: () => void) {
   listeners.add(listener);
   return () => void listeners.delete(listener);
+}
+
+//null until the page is running, as the server can't tell
+export function useInstallOption(): InstallOption | null {
+  return useSyncExternalStore(subscribe, getInstallOption, () => null);
 }

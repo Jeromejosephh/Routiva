@@ -32,11 +32,13 @@ Things to try by hand on a real phone. The logic is covered by `pnpm test:ci`.
 - [ ] Create one, send the invite to someone new: they sign up, pick a username and land in it
 - [ ] Points match the week's workouts, and change when one is deleted
 - [ ] Removing someone stops the old link
+- [ ] Reporting a name in the public league emails you once, and the link removes it
 
 ## Your data
 - [ ] Reset account clears the routine, workouts and progress, and stays signed in
 - [ ] Delete account signs out and removes everything
 
 ## Home Screen
+- [ ] The tutorial ends with how to add it, with a button on Android
 - [ ] The install steps match the phone
 - [ ] The icon, tabs and bottom bar look right

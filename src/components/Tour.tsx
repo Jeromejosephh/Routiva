@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
 import { markTourSeen } from "@/app/(app)/tour-actions";
+import { HowToInstall } from "@/components/InstallApp";
+import { useInstallOption } from "@/components/installPrompt";
 import { BUTTON, CARD, PRIMARY } from "@/components/styles";
 import { TOURS, type TourStep } from "@/components/tour-steps";
 
@@ -46,13 +48,24 @@ export function ReplayTour() {
   );
 }
 
+const INSTALL: TourStep = {
+  page: "Home Screen",
+  title: "Open it like an app",
+  text: "Add Routiva to your Home Screen so it's one tap away at the gym.",
+  example: null,
+};
+
 function TourDialog({ steps, onClose }: { steps: TourStep[]; onClose: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const next = useRef<HTMLButtonElement>(null);
   const [index, setIndex] = useState(0);
   const [moved, setMoved] = useState<"back" | "next" | null>(null);
-  const { page, title, text, example } = steps[index];
-  const isLast = index === steps.length - 1;
+  const install = useInstallOption();
+  //the last step, unless it's already on their Home Screen
+  const isInstall = index === steps.length;
+  const total = steps.length + (install === "installed" && !isInstall ? 0 : 1);
+  const { page, title, text, example } = isInstall ? INSTALL : steps[index];
+  const isLast = index === total - 1;
 
   useEffect(() => {
     //no close() on the way out: that would count as the user closing it
@@ -93,8 +106,14 @@ function TourDialog({ steps, onClose }: { steps: TourStep[]; onClose: () => void
         className={moved ? "animate-step" : ""}
         style={{ "--from": moved === "back" ? "-16px" : "16px" } as React.CSSProperties}
       >
-        <div className="mt-3 flex min-h-36 flex-col justify-center rounded-2xl bg-ink px-4 py-2" aria-hidden>
-          {example}
+        <div className="mt-3 flex min-h-36 flex-col justify-center rounded-2xl bg-ink px-4 py-2" aria-hidden={!isInstall}>
+          {isInstall ? (
+            <div className="space-y-3 py-2">
+              <HowToInstall option={install} />
+            </div>
+          ) : (
+            example
+          )}
         </div>
         <div className="mt-5 min-h-28" aria-live="polite">
           <h2 id="tour-title" className="text-xl font-semibold">
@@ -107,11 +126,9 @@ function TourDialog({ steps, onClose }: { steps: TourStep[]; onClose: () => void
       </div>
 
       <div className="mt-2 flex items-center gap-3">
-        {steps.length > 1 && (
-          <p className="flex-1 text-sm text-muted tabular-nums">
-            {index + 1} of {steps.length}
-          </p>
-        )}
+        <p className="flex-1 text-sm text-muted tabular-nums">
+          {index + 1} of {total}
+        </p>
         {index > 0 && (
           <button type="button" className={`${BUTTON} h-12!`} onClick={() => go("back")}>
             Back
@@ -120,7 +137,7 @@ function TourDialog({ steps, onClose }: { steps: TourStep[]; onClose: () => void
         <button
           type="button"
           ref={next}
-          className={`${PRIMARY} ${steps.length > 1 ? "" : "flex-1"}`}
+          className={PRIMARY}
           onClick={() => (isLast ? close() : go("next"))}
         >
           {isLast ? "Got it" : "Next"}

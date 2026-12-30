@@ -15,7 +15,7 @@ const SECTIONS = [
     items: [
       "Your email address, so you can sign in.",
       "Your routine, workouts, notes and settings.",
-      "Your username and leagues, if you join any.",
+      "Your username and leagues, if you join any, and any usernames you report.",
       "Any habits you tracked in the first version of Routiva.",
     ],
   },

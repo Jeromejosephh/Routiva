@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Crown } from "lucide-react";
-import { InviteFriends, LeaveLeague, RemoveMember } from "@/components/LeagueForms";
+import { InviteFriends, LeaveLeague, RemoveMember, ReportName } from "@/components/LeagueForms";
 import { CARD } from "@/components/styles";
 import { requireUser } from "@/lib/auth-helpers";
 import { prisma } from "@/lib/db";
-import { MAX_MEMBERS } from "@/lib/league";
+import { MAX_MEMBERS, PUBLIC_LEAGUE } from "@/lib/league";
 import { findLastWinners, findRunner, findStandings, weekFor } from "@/lib/league-queries";
 
 export const metadata: Metadata = { title: "League" };
@@ -28,6 +28,8 @@ export default async function LeagueBoardPage({ params }: { params: Promise<{ id
     findRunner(id),
   ]);
   const me = standings.find((s) => s.userId === user.id);
+  //nobody runs the public league, so reports go to whoever runs Routiva
+  const canReport = id === PUBLIC_LEAGUE && Boolean(process.env.REPORT_EMAIL);
   const canRemove = league.code !== null && runner === user.id;
 
   return (
@@ -55,6 +57,8 @@ export default async function LeagueBoardPage({ params }: { params: Promise<{ id
               {canRemove && userId !== user.id && (
                 <RemoveMember leagueId={id} userId={userId} username={username} />
               )}
+              {canReport &&
+                (userId === user.id ? <span className="-mr-3 size-11" /> : <ReportName userId={userId} username={username} />)}
             </li>
           ))}
         </ol>

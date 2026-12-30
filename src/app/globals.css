@@ -14,6 +14,7 @@
   --color-brand-hover: #1d55d0;
   --color-brand-text: #7fb0ff; /* blue that's readable as text */
   --color-danger: #ff9a9a;
+  --color-up: #4ade80; /* only for adding weight */
 
   --ease-smooth: cubic-bezier(0.2, 0.8, 0.2, 1);
   --animate-appear: appear 0.2s ease-out;

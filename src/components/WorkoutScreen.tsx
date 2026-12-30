@@ -11,6 +11,7 @@ import Expand from "@/components/Expand";
 import ExercisePicker from "@/components/ExercisePicker";
 import Choice from "@/components/Choice";
 import NumberStepper, { NumberBox } from "@/components/NumberStepper";
+import Increase from "@/components/Increase";
 import RestTimer, { useRest } from "@/components/RestTimer";
 import { ACTION_BAR, BUTTON, CARD, FIELD, LINK, ON, PRIMARY } from "@/components/styles";
 import { useWorkoutSaving } from "@/components/useWorkoutSaving";
@@ -295,7 +296,8 @@ export default function WorkoutScreen({
               info.isBodyweight
             );
             const heavier = sets.map((set) => ({
-              ...set,
+              //more weight starts again from the bottom of the range
+              reps: Math.min(set.reps, repMin ?? set.reps),
               weightKg: toKg(fromKg(set.weightKg, unit) + step, unit),
             }));
             const moreReps = withMoreReps(
@@ -308,7 +310,9 @@ export default function WorkoutScreen({
               ? {
                   sets: heavier,
                   text: describeSets(heavier, info.isBodyweight, unit).weight,
-                  why: `You hit ${repMax} reps on every set last time.`,
+                  why:
+                    `You hit ${repMax} reps on every set last time.` +
+                    (repMin !== repMax ? ` Add weight and start again from ${repMin}.` : ""),
                 }
               : moreReps && {
                   sets: moreReps,
@@ -339,7 +343,13 @@ export default function WorkoutScreen({
                       {name}
                       {tip && !done && (
                         <span className="block text-sm font-normal text-brand-text">
-                          Try {tip.text}
+                          {ready ? <Increase>to {tip.text}</Increase> : `Try ${tip.text}`}
+                        </span>
+                      )}
+                      {/* once it's finished, the summary says so */}
+                      {done && !workout.finished && addNextTime.some((n) => same(n, name)) && (
+                        <span className="block text-sm font-normal">
+                          <Increase>next time</Increase>
                         </span>
                       )}
                     </span>

@@ -2,8 +2,9 @@
 
 import { useState, useSyncExternalStore } from "react";
 import { X } from "lucide-react";
-import { getInstallOption, install, subscribe } from "@/components/installPrompt";
+import { install, subscribe, useInstallOption } from "@/components/installPrompt";
 import { BUTTON, CARD } from "@/components/styles";
+import type { InstallOption } from "@/lib/install";
 
 const DISMISSED = "installDismissed";
 
@@ -17,7 +18,7 @@ function wasDismissed() {
 
 //suggestion: the version shown after a workout, which only phones see and can be closed
 export default function InstallApp({ suggestion = false }: { suggestion?: boolean }) {
-  const option = useSyncExternalStore(subscribe, getInstallOption, () => null);
+  const option = useInstallOption();
   const dismissedBefore = useSyncExternalStore(subscribe, wasDismissed, () => true);
   const [closed, setClosed] = useState(false);
 
@@ -51,6 +52,16 @@ export default function InstallApp({ suggestion = false }: { suggestion?: boolea
         )}
       </div>
 
+      <HowToInstall option={option} />
+    </section>
+  );
+}
+
+//only Android lets a page add itself. iPhones make people do it from the share menu
+export function HowToInstall({ option }: { option: InstallOption | null }) {
+  return (
+    <>
+      {option === "installed" && <p className="text-sm text-muted">Routiva is on your Home Screen.</p>}
       {option === "other" && (
         <p className="text-sm text-muted">
           Open this page on your phone to see how.
@@ -77,6 +88,6 @@ export default function InstallApp({ suggestion = false }: { suggestion?: boolea
           <li>Open Routiva from your Home Screen and sign in with the code we email you.</li>
         </ol>
       )}
-    </section>
+    </>
   );
 }

@@ -1,13 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { X } from "lucide-react";
+import { Flag, X } from "lucide-react";
 import {
   createLeague,
   joinLeague,
   joinPublicLeague,
   leaveLeague,
   removeMember,
+  reportName,
   setUsername,
 } from "@/app/(app)/league/actions";
 import Expand from "@/components/Expand";
@@ -247,6 +248,28 @@ export function RemoveMember({ leagueId, userId, username }: { leagueId: string;
       }}
     >
       <X size={18} aria-hidden />
+    </button>
+  );
+}
+
+export function ReportName({ userId, username }: { userId: string; username: string }) {
+  const [busy, setBusy] = useState(false);
+  async function report() {
+    if (!confirm(`Report ${username} as a rude username?`)) return;
+    setBusy(true);
+    const { error } = await reportName(userId).catch((): Result => ({ error: "No connection. Try again." }));
+    setBusy(false);
+    toast(error ? { message: error, variant: "error" } : "Thanks, we'll take a look");
+  }
+  return (
+    <button
+      type="button"
+      aria-label={`Report ${username}`}
+      className="-mr-3 size-11 shrink-0 inline-flex items-center justify-center rounded-xl text-muted hover:text-text"
+      disabled={busy}
+      onClick={() => void report()}
+    >
+      <Flag size={16} aria-hidden />
     </button>
   );
 }

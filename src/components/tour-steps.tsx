@@ -1,4 +1,5 @@
 import { Check, ChevronDown, ChevronRight, Crown } from "lucide-react";
+import Increase from "@/components/Increase";
 
 export type TourStep = { page: string; title: string; text: string; example: React.ReactNode };
 
@@ -7,7 +8,11 @@ function Lift({ name, weight, tryNext, done }: { name: string; weight: string; t
     <div className="flex min-h-14 items-center gap-3 tabular-nums">
       <span className={`flex-1 font-medium ${done ? "text-muted" : ""}`}>
         {name}
-        {tryNext && <span className="block text-sm font-normal text-brand-text">Try {tryNext}</span>}
+        {tryNext && (
+          <span className="block text-sm font-normal">
+            <Increase>to {tryNext}</Increase>
+          </span>
+        )}
       </span>
       <span className={done ? "text-muted" : ""}>{weight}</span>
       <span className={done ? "text-muted" : ""}>3×8</span>
@@ -47,7 +52,7 @@ export const TOURS = {
     {
       page: "Today",
       title: "Tap the circle when it's done",
-      text: "It saves as you go and your rest timer starts. Tap Finish at the end.",
+      text: "Your rest timer starts and it saves as you go, even with no signal. Tap Finish at the end.",
       example: (
         <div className="divide-y divide-line">
           <Lift name="Squat" weight="80kg" done />
@@ -58,11 +63,23 @@ export const TOURS = {
     {
       page: "Today",
       title: "Know when to lift heavier",
-      text: "We suggest one more rep each time, then more weight once every set hits the top of your range.",
+      text: "We suggest one more rep each time. Hit the top of your range on every set and a green arrow tells you to add weight.",
       example: <Lift name="Squat" weight="80kg" tryNext="82.5kg" />,
     },
   ],
   routine: [
+    {
+      page: "Routine",
+      title: "Already have it written down?",
+      text: "Paste it from Notes and we'll fill in your days, exercises and weights. You can check it before you save.",
+      example: (
+        <div className="space-y-1 text-muted">
+          <p>Push</p>
+          <p>Bench 60kg 3x8</p>
+          <p>Shoulder press 40kg 3x10</p>
+        </div>
+      ),
+    },
     {
       page: "Routine",
       title: "A routine is a set of gym days",
@@ -92,7 +109,7 @@ export const TOURS = {
     {
       page: "Progress",
       title: "See how often you train",
-      text: "Each bar is a week. Tap one to see its total.",
+      text: "Each bar is a week. Tap one to see its total. You also get a short summary of your last 4 weeks.",
       example: (
         <div className="flex h-24 items-end gap-3 border-b border-line px-2">
           {[40, 70, 70, 100, 70, 100].map((height, i) => (
@@ -145,7 +162,7 @@ export const TOURS = {
     {
       page: "League",
       title: "Compete each week",
-      text: "Get points for training and beating your own bests. Make a league with friends or join the public one.",
+      text: "Get points for training and beating your own bests. Invite friends with a link or join the public league.",
       example: (
         <div className="divide-y divide-line tabular-nums">
           {[["sam", 60], ["you", 55], ["alex", 40]].map(([name, points], i) => (
@@ -158,6 +175,21 @@ export const TOURS = {
               <span>{points}</span>
             </div>
           ))}
+        </div>
+      ),
+    },
+  ],
+  settings: [
+    {
+      page: "Settings",
+      title: "Set it up your way",
+      text: "Change your rest timer and its sound, or switch between kg and lb. You can also download your data or start again.",
+      example: (
+        <div className="flex min-h-14 items-center gap-3">
+          <span className="flex-1 font-medium">Timer sound</span>
+          <span className="w-32">
+            <Pills names={["On", "Off"]} on={[0]} />
+          </span>
         </div>
       ),
     },

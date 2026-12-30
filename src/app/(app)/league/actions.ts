@@ -13,10 +13,14 @@ import {
   usernameSchema,
 } from "@/lib/league";
 import { findRunner } from "@/lib/league-queries";
+import { sendEmail } from "@/lib/email";
 import { logger } from "@/lib/logger";
+import { removeNamePath } from "@/lib/remove-name";
 
 type Result = { error?: string; id?: string };
 type Me = { id: string; username: string | null };
+
+const REPORTS_PER_DAY = 5;
 
 const newCode = () => randomBytes(9).toString("base64url");
 const NOT_FOUND = { error: "League not found" };
@@ -47,6 +51,9 @@ export async function setUsername(input: unknown): Promise<Result> {
   const username = usernameSchema.safeParse(input);
   if (!username.success) return { error: username.error.issues[0].message };
   return run(async (me) => {
+    if (await prisma.blockedName.findUnique({ where: { username: username.data } })) {
+      return { error: "Pick a different username" };
+    }
     try {
       await prisma.user.update({ where: { id: me.id }, data: { username: username.data } });
       return {};
@@ -129,6 +136,49 @@ export async function removeMember(leagueId: unknown, userId: unknown): Promise<
       //the old invite link would let them straight back in
       prisma.league.update({ where: { id: leagueId }, data: { code: newCode() } }),
     ]);
+    return {};
+  });
+}
+
+export async function reportName(userId: unknown): Promise<Result> {
+  if (typeof userId !== "string") return NOT_FOUND;
+  return run(async (me) => {
+    const owner = process.env.REPORT_EMAIL;
+    const inPublic = { leagues: { some: { leagueId: PUBLIC_LEAGUE } } };
+    const [reporter, reported] = await Promise.all([
+      prisma.user.findFirst({ where: { id: me.id, ...inPublic }, select: { id: true } }),
+      prisma.user.findFirst({ where: { id: userId, NOT: { id: me.id }, ...inPublic }, select: { username: true } }),
+    ]);
+    if (!owner || !reporter || !reported?.username) return { error: "Name not found" };
+
+    const { username } = reported;
+    const [already, today] = await Promise.all([
+      prisma.nameReport.findMany({ where: { username }, select: { reporterId: true } }),
+      prisma.nameReport.count({
+        where: { reporterId: me.id, createdAt: { gt: new Date(Date.now() - 24 * 60 * 60 * 1000) } },
+      }),
+    ]);
+    if (already.some((report) => report.reporterId === me.id)) return {};
+    if (today >= REPORTS_PER_DAY) return { error: "That's all the reports you can send today" };
+
+    const report = { reporterId: me.id, username };
+    await prisma.nameReport.createMany({ data: report, skipDuplicates: true });
+    if (already.length > 0) return {}; //one email for each name is enough
+    try {
+      await sendEmail({
+        to: owner,
+        subject: `Routiva username reported: ${username}`,
+        text: `Someone in the public league reported the username "${username}".
+
+If it's rude, remove it here:
+${process.env.NEXTAUTH_URL}${removeNamePath(username)}
+
+If it's fine, you don't need to do anything.`,
+      });
+    } catch (error) {
+      await prisma.nameReport.deleteMany({ where: report });
+      throw error;
+    }
     return {};
   });
 }

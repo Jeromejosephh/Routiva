@@ -65,6 +65,7 @@ The app runs at http://localhost:3000.
 | `NEXTAUTH_URL` | The site's address |
 | `RESEND_API_KEY` | Sends the sign-in email |
 | `EMAIL_FROM` | The sender, e.g. `Routiva <login@yourdomain.com>` |
+| `REPORT_EMAIL` | Optional: where reported usernames are sent. Without it there's no report button |
 | `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | Optional: rate limiting |
 | `NEXT_PUBLIC_SENTRY_DSN` | Optional: error reports, see [SENTRY_SETUP.md](SENTRY_SETUP.md) |
 

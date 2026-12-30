@@ -1,5 +1,6 @@
 import { PrismaAdapter } from "@next-auth/prisma-adapter";
 import { prisma } from "@/lib/db";
+import { EMAIL_SERVER, sendEmail } from "@/lib/email";
 import { issueCode } from "@/lib/sign-in-code";
 import { signInEmail } from "@/lib/sign-in-email";
 import EmailProvider from "next-auth/providers/email";
@@ -10,33 +11,16 @@ export const authOptions: NextAuthOptions = {
   providers: [
     EmailProvider({
       from: process.env.EMAIL_FROM,
-      server: {
-        host: "smtp.resend.com",
-        port: 587,
-        auth: {
-          user: "resend",
-          pass: process.env.RESEND_API_KEY,
-        },
-      },
+      server: EMAIL_SERVER,
       maxAge: 10 * 60, //magic links expire in 10 minutes
       generateVerificationToken: () => {
         return Array.from(crypto.getRandomValues(new Uint8Array(24)))
           .map(b => b.toString(16).padStart(2, '0'))
           .join('');
       },
-      sendVerificationRequest: async ({ identifier, url, provider }) => {
+      sendVerificationRequest: async ({ identifier, url }) => {
         const code = await issueCode(identifier);
-        if (process.env.NODE_ENV !== "production" && !process.env.RESEND_API_KEY) {
-          console.log(`No email key set. Sign-in code: ${code}`);
-          return;
-        }
-
-        const { createTransport } = await import("nodemailer").then((m) => m.default);
-        await createTransport(provider.server).sendMail({
-          to: identifier,
-          from: provider.from,
-          ...signInEmail({ code, url }),
-        });
+        await sendEmail({ to: identifier, ...signInEmail({ code, url }) });
       },
     }),
     //database adapter for nextauth

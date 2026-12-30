@@ -32,6 +32,7 @@ model User {
   splits    Split[]
   workouts  WorkoutSession[]
   leagues   LeagueMember[]
+  reports   NameReport[]
   accounts  Account[]
   sessions  Session[]
   createdAt DateTime         @default(now())
@@ -273,4 +274,21 @@ model LeagueMember {
 
   @@id([leagueId, userId])
   @@index([userId])
+}
+
+// A username someone in the public league reported
+model NameReport {
+  reporterId String
+  username   String
+  createdAt  DateTime @default(now())
+
+  reporter User @relation(fields: [reporterId], references: [id], onDelete: Cascade)
+
+  @@id([reporterId, username])
+  @@index([username])
+}
+
+// Removed usernames, which nobody can pick again
+model BlockedName {
+  username String @id
 }
