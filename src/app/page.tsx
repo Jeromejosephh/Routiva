@@ -65,8 +65,7 @@ export default function Home() {
               Transform Your Routine
             </h1>
             <p className="max-w-md text-lg text-muted text-pretty lg:text-xl">
-              The simple gym tracker. As quick as your Notes app, but it remembers every lift for
-              you.
+              The simple gym tracker. Log your workout in a few taps and watch your lifts go up.
             </p>
             <Link href="/sign-in" className={`${PRIMARY} h-14! w-full px-8! text-lg sm:w-auto`}>
               Get started, it&apos;s free

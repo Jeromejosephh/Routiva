@@ -15,7 +15,7 @@ export const metadata: Metadata = {
     template: 'Routiva | %s'
   },
   description:
-    "Log your gym workouts as fast as typing them in Notes. Your last weights are already filled in, and you can see when to add more. Free, no ads.",
+    "Log your gym workouts in a few taps. Your last weights are already filled in, and you can see when to add more. Free, no ads.",
   keywords: ["gym tracker", "workout log", "gym routine", "workout tracker", "strength training", "progressive overload"],
   authors: [{ name: "Routiva Team" }],
   creator: "Routiva Team",
@@ -34,7 +34,7 @@ export const metadata: Metadata = {
     url: 'https://routiva.app',
     title: 'Routiva | Transform Your Routine',
     description:
-      'Log your gym workouts as fast as typing them in Notes. Your last weights are already filled in, and you can see when to add more. Free, no ads.',
+      'Log your gym workouts in a few taps. Your last weights are already filled in, and you can see when to add more. Free, no ads.',
     siteName: 'Routiva',
     images: [
         {
