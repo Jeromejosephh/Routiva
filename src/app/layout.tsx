@@ -37,7 +37,7 @@ export const metadata: Metadata = {
     siteName: 'Routiva',
     images: [
         {
-          url: '/og-gym-tracker.jpg',
+          url: '/og-gym-tracker-2.jpg',
           width: 1200,
           height: 630,
           alt: 'Routiva, a free gym tracker, showing a workout on a phone',
@@ -47,15 +47,15 @@ export const metadata: Metadata = {
   },
   icons: {
     icon: [
-      { url: '/favicon.png?v=6', sizes: '48x48', type: 'image/png' },
-      { url: '/icon-192.png', sizes: '192x192', type: 'image/png' },
-      { url: '/icon-512.png', sizes: '512x512', type: 'image/png' },
+      { url: '/favicon-2.png', sizes: '48x48', type: 'image/png' },
+      { url: '/icon-192-2.png', sizes: '192x192', type: 'image/png' },
+      { url: '/icon-512-2.png', sizes: '512x512', type: 'image/png' },
     ],
     apple: [
-      { url: '/apple-touch-icon.png', sizes: '180x180', type: 'image/png' },
+      { url: '/apple-touch-icon-2.png', sizes: '180x180', type: 'image/png' },
     ],
     shortcut: [
-      { url: '/favicon.png?v=6' },
+      { url: '/favicon-2.png' },
     ],
   },
   manifest: "/manifest.json",
