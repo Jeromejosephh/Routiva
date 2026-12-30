@@ -12,10 +12,10 @@ self.addEventListener("activate", (event) => {
   event.waitUntil(self.clients.claim().then(refresh));
 });
 
-//the page asks for this after a save, and hears back whether the copy is up to date
+//refresh: after a save, answers whether the copy is up to date. forget: when signing out
 self.addEventListener("message", (event) => {
-  if (event.data !== "refresh") return;
-  event.waitUntil(refresh().then((ok) => event.ports[0]?.postMessage(ok)));
+  const action = { refresh, forget }[event.data];
+  if (action) event.waitUntil(action().then((ok) => event.ports[0]?.postMessage(ok)));
 });
 
 self.addEventListener("fetch", (event) => {
@@ -65,6 +65,14 @@ async function refresh() {
   } catch {
     return false;
   }
+}
+
+function forget() {
+  //a page that was already on its way is now too old to keep
+  stored = ++started;
+  const result = queue.then(() => caches.delete(CACHE)).then(() => true);
+  queue = result.catch(() => {});
+  return result;
 }
 
 //one at a time, and never an older page over a newer one

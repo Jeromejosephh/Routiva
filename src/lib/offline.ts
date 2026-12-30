@@ -14,18 +14,21 @@ export async function keepTodayOnDevice() {
 }
 
 //true when there's no older copy left behind
-export function refreshSavedCopy(): Promise<boolean> {
+export const refreshSavedCopy = () => ask("refresh", 20_000);
+
+function ask(message: "refresh" | "forget", timeout: number): Promise<boolean> {
   const active = worker();
   if (!active) return Promise.resolve(true);
   return new Promise((done) => {
     const { port1, port2 } = new MessageChannel();
     port1.onmessage = (event) => done(event.data === true);
-    setTimeout(() => done(false), 20_000);
-    active.postMessage("refresh", [port2]);
+    setTimeout(() => done(false), timeout);
+    active.postMessage(message, [port2]);
   });
 }
 
 export async function forgetSavedCopy() {
+  await ask("forget", 2000);
   if ("caches" in window) await caches.delete(CACHE).catch(() => {});
 }
 
