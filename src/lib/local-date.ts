@@ -32,3 +32,21 @@ export function startOfWeek(
   date.setUTCDate(date.getUTCDate() - ((date.getUTCDay() + offset) % 7));
   return date.toISOString().slice(0, 10);
 }
+
+export function formatLocalDate(localDate: string): string {
+  const date = new Date(`${localDate}T00:00:00Z`);
+  const part = (options: Intl.DateTimeFormatOptions) =>
+    new Intl.DateTimeFormat("en-NZ", { ...options, timeZone: "UTC" }).format(date);
+  return `${part({ weekday: "long" })}, ${date.getUTCDate()} ${part({ month: "long" })}`;
+}
+
+//new accounts start on "UTC", so swap that for the browser's timezone once
+export function timezoneToSave(
+  saved: string,
+  detected: string | undefined,
+  alreadyChecked: boolean
+): string | null {
+  if (alreadyChecked || saved !== "UTC") return null;
+  if (!detected || detected === saved || !isValidTimeZone(detected)) return null;
+  return detected;
+}

@@ -1,6 +1,5 @@
-// src/app/(app)/dashboard/loading.tsx
-import { DashboardSkeleton } from "@/components/Skeleton";
+import { TodaySkeleton } from "@/components/Skeleton";
 
 export default function Loading() {
-  return <DashboardSkeleton />;
+  return <TodaySkeleton />;
 }

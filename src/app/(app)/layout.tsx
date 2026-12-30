@@ -14,11 +14,8 @@ function AppLayoutContent({ children }: { children: React.ReactNode }) {
           <Link href="/dashboard" className="font-semibold">
             <Image src="/Routivalogoname.png" alt="Routiva Logo" className="h-8 w-auto" style={{maxWidth:120}} width={120} height={32} />
           </Link>
-          <Link href="/habits" className="text-xs sm:text-sm">
-            Habits
-          </Link>
-          <Link href="/analytics" className="text-xs sm:text-sm">
-            Analytics
+          <Link href="/dashboard" className="text-xs sm:text-sm">
+            Today
           </Link>
           <Link href="/settings" className="text-xs sm:text-sm">
             Settings

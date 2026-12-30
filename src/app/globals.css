@@ -159,10 +159,7 @@ a {
   z-index: 99999 !important;
 }
 
-/* Habit containers allow overflow */
-.habit-row,
-.habit-card,
-.habit-list,
+/* Cards allow overflow */
 .card {
   overflow: visible !important;
   position: relative;

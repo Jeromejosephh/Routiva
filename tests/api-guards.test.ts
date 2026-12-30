@@ -22,31 +22,14 @@ vi.stubEnv("UPSTASH_REDIS_REST_URL", "https://redis.test");
 vi.stubEnv("UPSTASH_REDIS_REST_TOKEN", "test");
 
 const { requireUserApi } = await import("@/lib/auth-helpers");
-const habits = await import("@/app/api/habits/route");
-const habit = await import("@/app/api/habits/[id]/route");
-const logs = await import("@/app/api/habits/[id]/logs/route");
-const groups = await import("@/app/api/groups/route");
-const group = await import("@/app/api/groups/[id]/route");
 const exportData = await import("@/app/api/user/export/route");
 const deleteUser = await import("@/app/api/user/delete/route");
 const preferences = await import("@/app/api/user/preferences/route");
 
 const req = (method: string) =>
-  new NextRequest("https://routiva.app/api/habits/h1/logs", { method });
-const ctx = { params: Promise.resolve({ id: "x1" }) };
+  new NextRequest("https://routiva.app/api/user", { method });
 
 const routes: [string, () => Promise<Response>][] = [
-  ["GET habits", () => habits.GET(req("GET"))],
-  ["POST habits", () => habits.POST(req("POST"))],
-  ["PATCH habit", () => habit.PATCH(req("PATCH"), ctx)],
-  ["DELETE habit", () => habit.DELETE(req("DELETE"), ctx)],
-  ["POST logs", () => logs.POST(req("POST"))],
-  ["DELETE logs", () => logs.DELETE(req("DELETE"))],
-  ["GET groups", () => groups.GET()],
-  ["POST groups", () => groups.POST(req("POST"))],
-  ["PUT group", () => group.PUT(req("PUT"), ctx)],
-  ["PATCH group", () => group.PATCH(req("PATCH"), ctx)],
-  ["DELETE group", () => group.DELETE(req("DELETE"), ctx)],
   ["GET export", () => exportData.GET()],
   ["DELETE user", () => deleteUser.DELETE()],
   ["PATCH preferences", () => preferences.PATCH(req("PATCH"))],
