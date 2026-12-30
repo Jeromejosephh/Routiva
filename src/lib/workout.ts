@@ -376,3 +376,20 @@ export function isReadyForMore(
   const heaviest = Math.max(...previous.map((set) => set.weightKg));
   return heaviest > 0 && currentKg <= heaviest && previous.every((set) => set.reps >= repMax);
 }
+
+//one more rep than last time's weakest set, until every set reaches the top of the range
+export function withMoreReps(
+  current: OneSet[],
+  previous: WorkoutSet[] | undefined,
+  repMax: number | null | undefined,
+  isBodyweight: boolean
+): OneSet[] | null {
+  if (!previous?.length || !repMax) return null;
+  const heaviest = (sets: { weightKg: number }[]) => Math.max(...sets.map((set) => set.weightKg));
+  const weightKg = heaviest(current);
+  if (weightKg !== heaviest(previous) || (weightKg === 0 && !isBodyweight)) return null;
+
+  const target = Math.min(...previous.map((set) => set.reps)) + 1;
+  if (target > repMax || current.every((set) => set.reps >= target)) return null;
+  return current.map((set) => ({ ...set, reps: Math.max(set.reps, target) }));
+}

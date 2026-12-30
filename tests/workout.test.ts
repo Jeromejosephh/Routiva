@@ -11,6 +11,7 @@ import {
   toKg,
   toLines,
   withDraft,
+  withMoreReps,
   type PastWorkout,
   type PlannedDay,
 } from "@/lib/workout";
@@ -398,5 +399,35 @@ describe("saveWorkout", () => {
     db.findSession.mockResolvedValue({ userId: "u1", finishedAt: null });
     await saveWorkout({ ...input, localDate: "2020-01-02" });
     expect(db.upsert.mock.calls[0][0].update).not.toHaveProperty("localDate");
+  });
+});
+
+describe("withMoreReps", () => {
+  const last = [
+    { weightKg: 50, sets: 2, reps: 7 },
+    { weightKg: 50, sets: 1, reps: 6 },
+  ];
+  const now = [7, 7, 6].map((reps) => ({ weightKg: 50, reps }));
+
+  it("adds a rep to the weakest sets only", () => {
+    expect(withMoreReps(now, last, 8, false)?.map((s) => s.reps)).toEqual([7, 7, 7]);
+  });
+
+  it("stops at the top of the range, where more weight takes over", () => {
+    const top = [{ weightKg: 50, sets: 3, reps: 8 }];
+    expect(withMoreReps([{ weightKg: 50, reps: 8 }], top, 8, false)).toBeNull();
+  });
+
+  it("stays quiet once it's followed, or the weight changed, or there's nothing to go on", () => {
+    expect(withMoreReps(now.map((s) => ({ ...s, reps: 7 })), last, 8, false)).toBeNull();
+    expect(withMoreReps(now.map((s) => ({ ...s, weightKg: 52.5 })), last, 8, false)).toBeNull();
+    expect(withMoreReps(now, undefined, 8, false)).toBeNull();
+    expect(withMoreReps(now, last, null, false)).toBeNull();
+  });
+
+  it("works for bodyweight, but not for a weight that was never filled in", () => {
+    const zero = [{ weightKg: 0, sets: 1, reps: 6 }];
+    expect(withMoreReps([{ weightKg: 0, reps: 6 }], zero, 8, true)).toEqual([{ weightKg: 0, reps: 7 }]);
+    expect(withMoreReps([{ weightKg: 0, reps: 6 }], zero, 8, false)).toBeNull();
   });
 });

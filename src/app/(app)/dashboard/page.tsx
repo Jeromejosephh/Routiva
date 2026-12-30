@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import ClaimGuestWorkout from "@/components/ClaimGuestWorkout";
 import Setup from "@/components/Setup";
 import TimezoneSync from "@/components/TimezoneSync";
 import Tour from "@/components/Tour";
@@ -65,7 +66,12 @@ export default async function TodayPage({
     })),
   }));
 
-  const sync = <TimezoneSync userId={user.id} savedTimezone={user.timezone} />;
+  const sync = (
+    <>
+      <TimezoneSync userId={user.id} savedTimezone={user.timezone} />
+      <ClaimGuestWorkout userId={user.id} savedTimezone={user.timezone} />
+    </>
+  );
   if (needsSetup(days.length > 0, workouts) && !(await searchParams).log) {
     return (
       <>

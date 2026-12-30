@@ -3,7 +3,7 @@ import type { Workout, WorkoutLine } from "@/lib/workout";
 //an exercise's heaviest weight, and the most reps done with it
 export type Best = { weightKg: number; reps: number };
 
-const beats = (a: Best, b: Best) =>
+export const beats = (a: Best, b: Best) =>
   a.weightKg > b.weightKg || (a.weightKg === b.weightKg && a.reps > b.reps);
 
 export function addBests(bests: Record<string, Best>, lines: WorkoutLine[]): Record<string, Best> {

@@ -76,7 +76,12 @@ export default function Home() {
             <p className="max-w-md text-lg text-muted text-pretty lg:text-xl">
               The simple gym tracker. Log your workout in a few taps and watch your lifts go up.
             </p>
-            <GetStarted />
+            <div className="flex flex-col items-center gap-2 sm:flex-row sm:gap-6">
+              <GetStarted />
+              <Link href="/try" className={`${LINK} min-h-11 inline-flex items-center font-medium`}>
+                Try it without signing up
+              </Link>
+            </div>
           </div>
 
           <div className="animate-lift relative h-[28rem] overflow-hidden rounded-[2rem] bg-brand md:h-[36rem]">

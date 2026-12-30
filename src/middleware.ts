@@ -5,8 +5,8 @@ import { getToken } from "next-auth/jwt";
 export async function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
 
-  //the landing page is for new people, so anyone signed in goes to today's workout
-  if (pathname === "/" && (await isSignedIn(req))) {
+  //these are for new people, so anyone signed in goes to today's workout
+  if ((pathname === "/" || pathname === "/try") && (await isSignedIn(req))) {
     return NextResponse.redirect(new URL("/dashboard", req.url));
   }
 
@@ -57,6 +57,7 @@ async function isSignedIn(req: NextRequest): Promise<boolean> {
 export const config = {
   matcher: [
     "/",
+    "/try",
     "/api/:path*",
   ],
 };

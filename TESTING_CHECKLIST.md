@@ -6,6 +6,7 @@ Things to try by hand on a real phone. The logic is covered by `pnpm test:ci`.
 - [ ] The email arrives, and both the link and the code work
 - [ ] A wrong code shows an error
 - [ ] Signing in with the code works from the Home Screen app
+- [ ] Log a workout at /try, then sign up: it's there
 
 ## Workout
 - [ ] Last time's numbers are filled in

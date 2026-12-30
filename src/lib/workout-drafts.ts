@@ -1,5 +1,8 @@
 import { workoutSchema, type Workout } from "@/lib/workout";
 
+//someone trying the app without an account
+export const GUEST = "guest";
+
 //unsaved workouts are kept on the device, so a dropped signal or closed tab loses nothing
 const keyFor = (userId: string) => `workoutDrafts:${userId}`;
 
@@ -31,4 +34,12 @@ export function putDraft(userId: string, workout: Workout) {
 
 export function dropDraft(userId: string, id: string) {
   write(userId, readDrafts(userId).filter((d) => d.id !== id));
+}
+
+//hands what someone logged before signing up to their account
+export function claimGuestDrafts(userId: string): Workout[] {
+  const drafts = readDrafts(GUEST).filter((draft) => draft.lines.length > 0);
+  for (const draft of drafts) putDraft(userId, draft);
+  write(GUEST, []);
+  return drafts;
 }

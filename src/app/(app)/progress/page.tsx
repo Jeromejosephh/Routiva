@@ -9,6 +9,7 @@ import { requireUser } from "@/lib/auth-helpers";
 import { addDays, weeklyTotals } from "@/lib/history";
 import { isValidTimeZone, startOfWeek, toLocalDate } from "@/lib/local-date";
 import { prisma } from "@/lib/db";
+import { recap } from "@/lib/recap";
 import { formatWeight, fromKg } from "@/lib/workout";
 import { findWorkouts, SOME_DONE } from "@/lib/workout-queries";
 
@@ -24,11 +25,12 @@ const LATEST = 3;
 export default async function ProgressPage() {
   const user = await requireUser("/progress");
   const unit = user.weightUnit === "lb" ? "lb" : "kg";
-  const today = toLocalDate(new Date(), isValidTimeZone(user.timezone) ? user.timezone : "UTC");
+  const timezone = isValidTimeZone(user.timezone) ? user.timezone : "UTC";
+  const today = toLocalDate(new Date(), timezone);
   const from = addDays(startOfWeek(today, "monday"), -7 * (WEEKS - 1));
   const done = { done: true, session: { userId: user.id } };
 
-  const [recent, latest, exercises, bests] = await Promise.all([
+  const [recent, latest, exercises, bests, days] = await Promise.all([
     findWorkouts({ userId: user.id, localDate: { gte: from }, ...SOME_DONE }),
     findWorkouts({ userId: user.id, ...SOME_DONE }, LATEST),
     prisma.exercise.findMany({
@@ -40,6 +42,10 @@ export default async function ProgressPage() {
       by: ["exerciseId"],
       where: done,
       _max: { weightKg: true, reps: true },
+    }),
+    prisma.splitDay.findMany({
+      where: { split: { userId: user.id, isActive: true } },
+      select: { id: true, name: true, weekdays: true, updatedAt: true },
     }),
   ]);
   const weeks = weeklyTotals(recent, today, WEEKS);
@@ -56,8 +62,16 @@ export default async function ProgressPage() {
     );
   }
 
+  const words = recap(
+    recent,
+    days.map((day) => ({ ...day, since: toLocalDate(day.updatedAt, timezone) })),
+    today,
+    unit
+  );
+
   return (
     <div className="space-y-3">
+      {words && <p className={`${CARD} text-pretty`}>{words}</p>}
       <section className={CARD}>
         {recent.length < 2 ? (
           <ChartLater>Log 2 workouts to see your weekly chart.</ChartLater>

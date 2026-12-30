@@ -12,12 +12,13 @@ A free gym routine tracker that's as quick as typing your workout into Notes.
 
 ## What it does
 
+- **No sign-up needed to try it:** log a workout first, and it's kept if you make an account.
 - **Any routine:** build your own, start from a template, or just log today.
 - **Quick logging:** last time's weight, sets and reps are filled in. Tap the circle if it was the same, or tap the row to change it.
-- **Ready for more:** set a rep range like 6–8, and Routiva suggests more weight once you hit the top on every set.
+- **What to try next:** set a rep range like 6–8, and Routiva suggests one more rep each time, then more weight once you hit the top on every set.
 - **Every set counts:** log the same numbers for all sets, or different ones for each.
 - **Rest timer** with a sound after each exercise, and a summary with your records at the end.
-- **Progress:** best weight and estimated one-rep max for each exercise, plus workouts and volume a week.
+- **Progress:** best weight and estimated one-rep max for each exercise, plus workouts and volume a week, and the last 4 weeks in plain words.
 - **History:** every workout by date, which you can edit or delete.
 - **Leagues:** weekly points for training and beating your own bests, with friends by invite link or in the public league.
 - **Works without signal:** open today's workout and log it, and it saves when you're back online.

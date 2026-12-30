@@ -43,6 +43,7 @@ const SECTIONS = [
     title: "On your device",
     items: [
       "Cookies that keep you signed in.",
+      "Workouts you log without an account. They're only sent to us if you sign in on the same device.",
       "Any changes to a workout that haven't been saved online yet.",
       "A copy of today's page and your recent workouts, so it opens without signal. Signing out removes it.",
     ],

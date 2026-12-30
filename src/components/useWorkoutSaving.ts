@@ -4,7 +4,7 @@ import { useEffect, useSyncExternalStore } from "react";
 import { unstable_isUnrecognizedActionError as isFromOldVersion } from "next/navigation";
 import { saveWorkout } from "@/app/(app)/dashboard/actions";
 import { refreshSavedCopy } from "@/lib/offline";
-import { dropDraft, putDraft, readDrafts } from "@/lib/workout-drafts";
+import { dropDraft, GUEST, putDraft, readDrafts } from "@/lib/workout-drafts";
 import type { Workout } from "@/lib/workout";
 import { createSaver, type SaveStatus } from "@/lib/workout-saver";
 
@@ -33,10 +33,12 @@ async function dropWhenSafe(userId: string, id: string) {
 function saverFor(userId: string) {
   let saver = savers.get(userId);
   if (!saver) {
-    saver = createSaver(send, {
+    //a guest's workouts only live on the device
+    const isGuest = userId === GUEST;
+    saver = createSaver(isGuest ? async () => ({}) : send, {
       read: () => readDrafts(userId),
       put: (workout) => putDraft(userId, workout),
-      drop: (id) => void dropWhenSafe(userId, id),
+      drop: (id) => void (isGuest || dropWhenSafe(userId, id)),
     });
     savers.set(userId, saver);
   }

@@ -29,6 +29,7 @@ import {
   toKg,
   toLines,
   withDraft,
+  withMoreReps,
   type Entry,
   type OneSet,
   type WeightUnit,
@@ -36,7 +37,7 @@ import {
   type WorkoutSet,
   type WorkoutView,
 } from "@/lib/workout";
-import { dropDraft, putDraft, readDrafts } from "@/lib/workout-drafts";
+import { dropDraft, GUEST, putDraft, readDrafts } from "@/lib/workout-drafts";
 
 const FREE = "free";
 const tabKey = (workout: Workout) => workout.splitDayId ?? FREE;
@@ -91,6 +92,7 @@ export default function WorkoutScreen({
   const [savingRoutine, setSavingRoutine] = useState(false);
   const { status, save } = useWorkoutSaving(userId);
   const rest = useRest();
+  const isGuest = userId === GUEST;
 
   useEffect(() => {
     //changes this device hasn't managed to save yet win over the stored copy
@@ -296,7 +298,23 @@ export default function WorkoutScreen({
               ...set,
               weightKg: toKg(fromKg(set.weightKg, unit) + step, unit),
             }));
-            const heavierText = describeSets(heavier, info.isBodyweight, unit).weight;
+            const moreReps = withMoreReps(
+              sets,
+              workout.previous[name.toLowerCase()],
+              repMax,
+              info.isBodyweight
+            );
+            const tip = ready
+              ? {
+                  sets: heavier,
+                  text: describeSets(heavier, info.isBodyweight, unit).weight,
+                  why: `You hit ${repMax} reps on every set last time.`,
+                }
+              : moreReps && {
+                  sets: moreReps,
+                  text: describeSets(moreReps, info.isBodyweight, unit).reps,
+                  why: `Add a rep until every set is ${repMax}.`,
+                };
             const text = describeSets(sets, info.isBodyweight, unit);
             const isOpen = openRow === index;
             const differ = toLines([entry]).length > 1;
@@ -319,9 +337,9 @@ export default function WorkoutScreen({
                   >
                     <span className={`flex-1 min-w-0 break-words font-medium ${muted}`}>
                       {name}
-                      {ready && !done && (
+                      {tip && !done && (
                         <span className="block text-sm font-normal text-brand-text">
-                          Try {heavierText}
+                          Try {tip.text}
                         </span>
                       )}
                     </span>
@@ -350,17 +368,15 @@ export default function WorkoutScreen({
 
                 <Expand open={isOpen}>
                   <div className="pb-4 space-y-3">
-                    {ready && !done && (
+                    {tip && !done && (
                       <div className="flex items-center justify-between gap-3">
-                        <p className="text-sm text-muted">
-                          You hit {repMax} reps on every set last time.
-                        </p>
+                        <p className="text-sm text-muted">{tip.why}</p>
                         <button
                           type="button"
                           className={`${BUTTON} shrink-0`}
-                          onClick={() => setSets(heavier)}
+                          onClick={() => setSets(tip.sets)}
                         >
-                          Use {heavierText}
+                          Use {tip.text}
                         </button>
                       </div>
                     )}
@@ -532,9 +548,18 @@ export default function WorkoutScreen({
         </div>
       </section>
 
-      {workout.finished && !isPast && <InstallApp suggestion />}
+      {workout.finished && !isPast && !isGuest && <InstallApp suggestion />}
 
-      {!hasRoutine && !isPast && doneCount > 0 && (
+      {isGuest && doneCount > 0 && (
+        <section className={`${CARD} space-y-3`}>
+          <p>Sign up free to keep this workout. Next time, your numbers are filled in for you.</p>
+          <Link href="/sign-in" className={`${workout.finished ? PRIMARY : BUTTON} w-full`}>
+            Sign up to keep it
+          </Link>
+        </section>
+      )}
+
+      {!hasRoutine && !isPast && !isGuest && doneCount > 0 && (
         <section className={`${CARD} space-y-3`}>
           <p>Do this again next time? Save it and it&apos;s filled in for you.</p>
           <p role="alert" className="text-sm text-danger empty:hidden">
@@ -546,14 +571,14 @@ export default function WorkoutScreen({
         </section>
       )}
 
-      {!hasRoutine && !isPast && doneCount === 0 && (
+      {!hasRoutine && !isPast && !isGuest && doneCount === 0 && (
         <Link href="/routine" className={`${LINK} self-start min-h-11 inline-flex items-center`}>
           Set up a routine instead
         </Link>
       )}
 
       {entries.length > 0 && (isPast ? status.state !== "idle" : !workout.finished || showStatus) && (
-        <div className={`${ACTION_BAR} mt-auto min-h-18 flex-wrap`}>
+        <div className={`${ACTION_BAR} ${isGuest ? "bottom-0!" : ""} mt-auto min-h-18 flex-wrap`}>
           {!workout.finished && <RestTimer rest={rest} />}
           {!isPast && (
             <span className="absolute inset-x-0 -top-px h-0.5" aria-hidden>
@@ -568,7 +593,7 @@ export default function WorkoutScreen({
               [
                 !isPast && `${doneCount} of ${entries.length} done`,
                 status.state === "saving" && "Saving...",
-                status.state === "saved" && "Saved",
+                status.state === "saved" && (isGuest ? "On this device" : "Saved"),
               ]
                 .filter(Boolean)
                 .join(" · ")}

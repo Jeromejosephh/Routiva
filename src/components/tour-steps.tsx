@@ -58,7 +58,7 @@ export const TOURS = {
     {
       page: "Today",
       title: "Know when to lift heavier",
-      text: "Hit the top of your rep range on every set and we'll suggest your next weight.",
+      text: "We suggest one more rep each time, then more weight once every set hits the top of your range.",
       example: <Lift name="Squat" weight="80kg" tryNext="82.5kg" />,
     },
   ],
