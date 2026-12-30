@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { BUTTON } from "@/components/styles";
 import { clock } from "@/lib/rest";
+import { playSound, prepareSound } from "@/lib/rest-sound";
 
 //when the rest ends. Kept here so looking at another page doesn't lose it
 let current: number | null = null;
@@ -15,7 +16,10 @@ export function useRest() {
   }
   return {
     endsAt,
-    start: (seconds: number) => set(seconds > 0 ? Date.now() + seconds * 1000 : null),
+    start: (seconds: number) => {
+      if (seconds > 0) prepareSound();
+      set(seconds > 0 ? Date.now() + seconds * 1000 : null);
+    },
     add: (seconds: number) => set(Math.max(Date.now(), endsAt ?? 0) + seconds * 1000),
     stop: () => set(null),
   };
@@ -39,7 +43,9 @@ function Countdown({ rest, endsAt }: { rest: ReturnType<typeof useRest>; endsAt:
       if (now > 0) return;
       clearInterval(timer);
       //not when coming back to the app long after
-      if (now > -5) navigator.vibrate?.([200, 100, 200]);
+      if (now <= -5) return;
+      navigator.vibrate?.([200, 100, 200]);
+      void playSound();
     }, 250);
     return () => clearInterval(timer);
   }, [endsAt]);

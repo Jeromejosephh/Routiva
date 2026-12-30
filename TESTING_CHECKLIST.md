@@ -11,6 +11,8 @@ Things to try by hand on a real phone. The logic is covered by `pnpm test:ci`.
 - [ ] Last time's numbers are filled in
 - [ ] Tick, edit, add, swap and skip an exercise
 - [ ] Turn on flight mode, change a weight, turn it off: it saves
+- [ ] Close the app, turn on flight mode, open it: today's workout is there, and what you log saves later
+- [ ] The rest timer beeps, and music keeps playing
 - [ ] Finish, then change something
 - [ ] A workout that runs past midnight stays on the day it started
 

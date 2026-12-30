@@ -15,6 +15,7 @@ import RestTimer, { useRest } from "@/components/RestTimer";
 import { ACTION_BAR, BUTTON, CARD, FIELD, LINK, ON, PRIMARY } from "@/components/styles";
 import { useWorkoutSaving } from "@/components/useWorkoutSaving";
 import WorkoutSummary from "@/components/WorkoutSummary";
+import { hasSignal } from "@/lib/offline";
 import { repsText } from "@/lib/routine";
 import { addBests, summarise, type Best } from "@/lib/summary";
 import {
@@ -62,6 +63,7 @@ export default function WorkoutScreen({
   latest,
   bests = {},
   restSeconds = 0,
+  onNoSignal,
 }: {
   isPast?: boolean; //opened from History to fix something
   userId: string;
@@ -75,6 +77,7 @@ export default function WorkoutScreen({
   latest: Record<string, WorkoutSet[]>;
   bests?: Record<string, Best>; //before today
   restSeconds?: number;
+  onNoSignal?: () => void; //opened again without signal
 }) {
   const router = useRouter();
   const [workouts, setWorkouts] = useState(views);
@@ -110,12 +113,15 @@ export default function WorkoutScreen({
 
   useEffect(() => {
     //a phone left open overnight needs the new day
-    const refresh = () => {
-      if (document.visibilityState === "visible") router.refresh();
+    const refresh = async () => {
+      if (document.visibilityState !== "visible") return;
+      //refreshing without signal would reload the whole page
+      if (await hasSignal()) router.refresh();
+      else onNoSignal?.();
     };
     document.addEventListener("visibilitychange", refresh);
     return () => document.removeEventListener("visibilitychange", refresh);
-  }, [router]);
+  }, [router, onNoSignal]);
 
   const workout = workouts.find((w) => tabKey(w) === tab) ?? workouts[0];
   const entries = toEntries(workout.lines);

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { signOut } from "next-auth/react";
+import { leave } from "@/components/leave";
 import { BUTTON, CARD, FIELD } from "@/components/styles";
 import { toast } from "@/lib/toast";
 
@@ -17,7 +17,7 @@ export default function DataManagementSection() {
         () => false
       );
       if (!ok) return toast({ message: "Couldn't delete your account. Try again.", variant: "error" });
-      await signOut({ callbackUrl: "/" });
+      await leave();
     });
   }
 

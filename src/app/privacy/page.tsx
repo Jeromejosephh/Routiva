@@ -35,6 +35,7 @@ const SECTIONS = [
     items: [
       "Cookies that keep you signed in.",
       "Any changes to a workout that haven't been saved online yet.",
+      "A copy of today's page and your recent workouts, so it opens without signal. Signing out removes it.",
     ],
   },
   {

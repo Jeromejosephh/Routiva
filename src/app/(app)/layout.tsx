@@ -1,5 +1,6 @@
 import { AppHeader, BottomTabs, PageTitle } from "@/components/AppNav";
 import InstallListener from "@/components/InstallListener";
+import OfflineCopy from "@/components/OfflineCopy";
 import Toaster from "@/components/Toaster";
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
@@ -19,6 +20,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       <BottomTabs />
       <Toaster />
       <InstallListener />
+      <OfflineCopy />
     </>
   );
 }

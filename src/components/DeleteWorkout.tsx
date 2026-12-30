@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { deleteWorkout } from "@/app/(app)/history/actions";
 import { discardWorkout } from "@/components/useWorkoutSaving";
+import { refreshSavedCopy } from "@/lib/offline";
 
 export default function DeleteWorkout({ userId, id }: { userId: string; id: string }) {
   const router = useRouter();
@@ -18,6 +19,7 @@ export default function DeleteWorkout({ userId, id }: { userId: string; id: stri
         error: "No connection. Try again.",
       }));
       if (result.error) return setError(result.error);
+      void refreshSavedCopy();
       router.replace("/history");
     });
   }

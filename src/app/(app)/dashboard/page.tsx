@@ -2,17 +2,13 @@ import type { Metadata } from "next";
 import Setup from "@/components/Setup";
 import TimezoneSync from "@/components/TimezoneSync";
 import Tour from "@/components/Tour";
-import WorkoutScreen from "@/components/WorkoutScreen";
+import TodayWorkout from "@/components/TodayWorkout";
 import { requireUser } from "@/lib/auth-helpers";
 import { prisma } from "@/lib/db";
 import { isValidTimeZone, toLocalDate } from "@/lib/local-date";
 import { needsSetup } from "@/lib/routine";
-import {
-  buildWorkout,
-  latestSets,
-  pickDay,
-  type PlannedDay,
-} from "@/lib/workout";
+import { buildToday } from "@/lib/today";
+import type { PlannedDay } from "@/lib/workout";
 import { findBests, findExerciseOptions, findWorkouts } from "@/lib/workout-queries";
 
 export const metadata: Metadata = {
@@ -79,32 +75,26 @@ export default async function TodayPage({
     );
   }
 
-  const { dayId, isRestDay } = pickDay(days, workouts, today, now);
-  const views = [...days, null].map((day) =>
-    buildWorkout(day, workouts, today, now, crypto.randomUUID())
-  );
+  const fromServer = buildToday(days, workouts, today, now);
   const bests = await findBests(
     user.id,
     exercises.own,
-    views.map((view) => view.id)
+    fromServer.views.map((view) => view.id)
   );
 
   return (
     <>
       {sync}
       <Tour seen={user.toursSeen.includes("today")} />
-      <WorkoutScreen
-        //starts again when the day or the routine changes
-        key={today + JSON.stringify(days)}
+      <TodayWorkout
         userId={user.id}
+        timezone={timezone}
         unit={user.weightUnit === "lb" ? "lb" : "kg"}
-        hasRoutine={days.length > 0}
-        isRestDay={isRestDay}
-        initialTab={dayId}
-        views={views}
+        days={days}
+        workouts={workouts}
+        fromServer={fromServer}
         exerciseNames={exercises.names}
         exerciseInfo={exercises.info}
-        latest={latestSets(workouts)}
         bests={bests}
         restSeconds={user.restSeconds}
       />
