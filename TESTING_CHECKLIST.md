@@ -1,32 +1,28 @@
-# Routiva Testing Checklist
+# Testing checklist
 
-## ✨ Habit Creation & Management
-### Creating Habits
-- [x] Try creating a habit with very long name (60+ chars)
+Things to try by hand on a real phone. The logic is covered by `pnpm test:ci`.
 
-## 🎨 Groups Management
-### Creating Groups
-- [x] Try creating duplicate group name (should fail)
+## Sign in
+- [ ] The email arrives, and both the link and the code work
+- [ ] A wrong code shows an error
+- [ ] Signing in with the code works from the Home Screen app
 
-### Editing Groups
-- [x] Remove a group icon (set to None)
+## Workout
+- [ ] Last time's numbers are filled in
+- [ ] Tick, edit, add, swap and skip an exercise
+- [ ] Turn on flight mode, change a weight, turn it off: it saves
+- [ ] Finish, then change something
+- [ ] A workout that runs past midnight stays on the day it started
 
-### Deleting Groups
-- [x] Try deleting a group with habits (should fail with warning)
+## Routine
+- [ ] Start from a template, rename a day, reorder and save
+- [ ] Past workouts stay the same after the routine changes
 
-## 📊 Dashboard Features
-### Completion Rings
-- [x] Verify rings animate on page load
+## History and progress
+- [ ] Edit and delete an old workout
+- [ ] Charts match the log, in kg and in lb
+- [ ] The CSV opens in a spreadsheet app
 
-## 📈 Analytics Page
-- [x] Verify habit statistics are accurate
-
-## ⚙️ Settings Page
-### Theme Settings
-- [x] Toggle dark mode on/off
-
-### Profile Settings
-- [x] Update profile settings (if editable)
-
-- [x] Fix overlapping group habit dropdown direction and stacking
-- [x] Close dropdown when clicking outside
+## Home Screen
+- [ ] The install steps match the phone
+- [ ] The icon, tabs and bottom bar look right

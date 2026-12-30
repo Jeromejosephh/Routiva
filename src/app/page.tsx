@@ -1,54 +1,88 @@
 import Image from "next/image";
 import Link from "next/link";
-import LandingCarousel from "@/components/LandingCarousel";
+import { BUTTON, CARD } from "@/components/styles";
+
+const SHOTS = [
+  {
+    src: "/app-today.jpg",
+    alt: "A leg day in Routiva: five exercises with weight, sets and reps, two of them ticked off",
+    title: "Tick it off",
+    text: "Today's workout opens with last time's weights and reps filled in. Same again? One tap.",
+  },
+  {
+    src: "/app-progress.jpg",
+    alt: "A chart of squat weight going up from 72.5kg to 80kg over eight weeks",
+    title: "See it go up",
+    text: "Every exercise keeps its full log and a chart. An arrow shows when you're ready for more weight.",
+  },
+  {
+    src: "/app-routine.jpg",
+    alt: "The routine page with three days and the exercises for the first one",
+    title: "Make it yours",
+    text: "Any split, any exercises, any days. Start from a template, build your own, or just log today.",
+  },
+];
+
+const FACTS = [
+  { title: "Free", text: "No ads, no paid plan, and your data is never sold." },
+  { title: "On your Home Screen", text: "Add it to your phone and it opens like an app." },
+  { title: "Your data", text: "Download your workouts as a spreadsheet any time." },
+];
 
 export default function Home() {
   return (
-    <div
-      className="landing-page min-h-screen w-full flex items-center justify-center px-8 py-12"
-      style={{ 
-        backgroundImage: 'url(/Routivabg.png)',
-        backgroundSize: 'cover',
-        backgroundPosition: 'center',
-        backgroundRepeat: 'no-repeat'
-      }}
-    >
-      <main className="max-w-7xl w-full grid grid-cols-1 lg:grid-cols-2 gap-12 items-start bg-transparent">
-        {/* Left side - Content */}
-        <div className="space-y-8 flex flex-col justify-start">
-          <div className="flex items-center gap-4">
-            <Image src="/Routivalogo.png" alt="Routiva Logo" width={60} height={60} className="rounded-xl shadow-lg" priority />
-            <h1 className="text-4xl lg:text-5xl font-extrabold text-blue-900 dark:text-white">Routiva</h1>
-          </div>
-          <div>
-            <h2 className="text-3xl lg:text-4xl font-bold mb-4 text-blue-900 dark:text-white">Transform Your Routine</h2>
-            <p className="text-lg text-gray-700 dark:text-gray-200">
-              A simple, effective habit tracking app that helps you build consistent habits, track your progress, and achieve your goals. 100% FREE, privacy-first, and beautifully designed.
-            </p>
-          </div>
-          <Link href="/sign-in" className="inline-block px-8 py-4 rounded-lg bg-blue-600 text-white font-semibold shadow-lg hover:bg-blue-700 transition">
-            Get Started
-          </Link>
-          <div className="grid grid-cols-1 gap-4">
-            <div className="p-4 rounded-xl bg-white dark:bg-gray-900 shadow ring-gradient-bb">
-              <h3 className="text-lg font-bold mb-1 text-blue-800 dark:text-blue-200">Track Habits</h3>
-              <p className="text-sm text-gray-600 dark:text-gray-300">Easily add, organize, and manage your daily habits. Stay consistent and motivated.</p>
-            </div>
-            <div className="p-4 rounded-xl bg-white dark:bg-gray-900 shadow ring-gradient-bb">
-              <h3 className="text-lg font-bold mb-1 text-blue-800 dark:text-blue-200">Beautiful Analytics</h3>
-              <p className="text-sm text-gray-600 dark:text-gray-300">Visualize your progress with streaks, heatmaps, and completion rates. Celebrate your wins!</p>
-            </div>
-            <div className="p-4 rounded-xl bg-white dark:bg-gray-900 shadow ring-gradient-bb">
-              <h3 className="text-lg font-bold mb-1 text-blue-800 dark:text-blue-200">Privacy-First</h3>
-              <p className="text-sm text-gray-600 dark:text-gray-300">Your data is secure and never sold. Routiva is free, with no ads or tracking.</p>
-            </div>
-          </div>
+    <main className="mx-auto max-w-5xl px-4 py-10 sm:py-16 space-y-14">
+      <header className="space-y-6 text-center">
+        <div className="flex items-center justify-center gap-3">
+          <Image
+            src="/Routivalogo.png"
+            alt=""
+            width={48}
+            height={48}
+            className="rounded-xl"
+            priority
+          />
+          <span className="text-2xl font-bold">Routiva</span>
         </div>
-        {/* Right side - Carousel aligned with title */}
-        <div className="hidden lg:flex flex-col items-center justify-start pt-2">
-          <LandingCarousel />
-        </div>
-      </main>
-    </div>
+        <h1 className="mx-auto max-w-2xl text-3xl sm:text-5xl font-bold text-balance">
+          Your gym log, as quick as your Notes app
+        </h1>
+        <p className="mx-auto max-w-xl text-lg text-gray-300! text-pretty">
+          Routiva remembers what you lifted last time, so you can log a workout in a few taps and get
+          back to it. Free, and it works with any routine.
+        </p>
+        <Link href="/sign-in" className={`${BUTTON} bg-blue-600 hover:bg-blue-700! px-8 font-semibold`}>
+          Start for free
+        </Link>
+        <p className="text-sm text-gray-300!">Just your email. No password.</p>
+      </header>
+
+      <section aria-label="How it works" className="grid gap-10 sm:grid-cols-3 sm:gap-6">
+        {SHOTS.map(({ src, alt, title, text }, i) => (
+          <div key={src} className="space-y-4 text-center">
+            <Image
+              src={src}
+              alt={alt}
+              width={780}
+              height={1560}
+              sizes="(min-width: 640px) 300px, 280px"
+              priority={i === 0}
+              className="mx-auto h-auto w-full max-w-[280px] rounded-3xl border border-gray-700"
+            />
+            <h2 className="text-xl font-semibold">{title}</h2>
+            <p className="mx-auto max-w-xs text-gray-300!">{text}</p>
+          </div>
+        ))}
+      </section>
+
+      <section aria-label="Good to know" className="grid gap-4 sm:grid-cols-3">
+        {FACTS.map(({ title, text }) => (
+          <div key={title} className={CARD}>
+            <h2 className="font-semibold">{title}</h2>
+            <p className="mt-1 text-sm text-gray-300!">{text}</p>
+          </div>
+        ))}
+      </section>
+    </main>
   );
 }

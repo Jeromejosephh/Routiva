@@ -1,98 +1,80 @@
-## 🚀 Routiva
+# Routiva
 
-A full-stack habit-tracking web app that helps users build consistency through daily tracking, streaks, and progress analytics.
+A free gym routine tracker that's as quick as typing your workout into Notes.
 
-Tech: Next.js, TypeScript, TailwindCSS, Prisma, PostgreSQL, NextAuth
-Live: https://routiva.vercel.app
-
-## 💡 Why Routiva?
-
-Many habit trackers are either overly complex or lack meaningful insights. Routiva focuses on simplicity and effectiveness:
-
-Clean, intuitive UI for daily habit tracking
-Streak-based motivation and visual progress
-Secure authentication with email login
-Scalable full-stack architecture
-## ✨ Features
-Create, update, and track daily habits
-Streak tracking and progress analytics
-Secure email authentication (magic link login)
-Per-user data isolation and access control
-Input validation and production-ready safeguards
-Responsive UI built with modern design principles
-## 🧠 Architecture
-Next.js (App Router) → Full-stack framework (frontend + backend)
-Prisma ORM → Database access and schema management
-PostgreSQL (Neon) → Cloud-hosted relational database
-NextAuth → Authentication (email via Resend)
-TailwindCSS + shadcn/ui → UI components and styling
-Vercel → Deployment and hosting
-## 📸 Screenshots
+**Live:** https://routiva.app
 
 <p>
-	<img src="public/landingpage1.jpg" alt="Home" width="260" />
-	<img src="public/landingpage2.jpg" alt="Home" width="260" />
-	<img src="public/landingpage3.jpg" alt="Home" width="260" />
-	<img src="public/landingpage4.jpg" alt="Home" width="260" />
-  <img src="public/landingpage5.jpg" alt="Home" width="260" />
-  <img src="public/landingpage6.jpg" alt="Home" width="260" />
+  <img src="public/app-today.jpg" alt="Today's workout" width="240" />
+  <img src="public/app-progress.jpg" alt="Progress chart for one exercise" width="240" />
+  <img src="public/app-routine.jpg" alt="Routine setup" width="240" />
 </p>
 
-## 🛠️ Setup & Installation
-Prerequisites
-Node.js (v18+)
-npm or pnpm
-Installation
+## What it does
+
+- **Any routine:** build your own, start from a template, or just log today.
+- **Quick logging:** last time's weight, sets and reps are filled in. Tap the circle if it was the same, or tap the row to change it.
+- **Ready for more:** an arrow shows when you hit your rep target last time.
+- **History:** every workout by date, which you can edit or delete.
+- **Progress:** best weight and estimated one-rep max for each exercise, plus workouts and volume a week.
+- **kg or lb**, with a weight step for each exercise.
+- **Works on your phone:** add it to your Home Screen and sign in with a code from your email.
+- **Your data:** export workouts as CSV or everything as JSON.
+
+## Built with
+
+Next.js 15 (App Router), TypeScript, Tailwind CSS v4, Prisma, PostgreSQL (Neon), NextAuth, Resend, Vitest and Vercel.
+
+## How it works
+
+- **Local dates:** each workout is saved under the user's own calendar date, not UTC.
+- **Plans and logs are separate:** changing a routine never changes past workouts.
+- **Patchy signal:** changes to an open workout are kept on the device and retried until they save. The page itself still needs a connection to open.
+- **Weights** are stored in kg and shown in kg or lb.
+
+## Run it yourself
+
+You need Node.js 20 or newer, pnpm and a PostgreSQL database.
 
 ```bash
-git clone https://github.com/Jeromejosephh/routiva
-
-cd routiva
-npm install
+git clone https://github.com/Jeromejosephh/Routiva
+cd Routiva
+pnpm install
+cp .env.example .env
 ```
 
-⚙️ Environment Variables
-
-Create a .env file:
-
-```env
-DATABASE_URL=postgresql://...
-NEXTAUTH_SECRET=your-secret
-NEXTAUTH_URL=http://localhost:3000
-
-RESEND_API_KEY=your-resend-key
-EMAIL_FROM="Routiva login@yourdomain.com
-"
-```
-
-🗄️ Database Setup
+Fill in `.env`, then:
 
 ```bash
-npx prisma generate
-npx prisma migrate dev
-```
-
-🚀 Running the Application
-
-```bash
+pnpm prisma migrate dev
 pnpm dev
 ```
 
-App runs at:
-http://localhost:3000
+The app runs at http://localhost:3000.
 
-🚢 Deployment
-Push repository to GitHub/GitLab
-Connect project to Vercel
-Add environment variables in Vercel dashboard
+| Variable | What it's for |
+| --- | --- |
+| `DATABASE_URL` | PostgreSQL address |
+| `NEXTAUTH_SECRET` | Signs the login cookie |
+| `NEXTAUTH_URL` | The site's address |
+| `RESEND_API_KEY` | Sends the sign-in email |
+| `EMAIL_FROM` | The sender, e.g. `Routiva <login@yourdomain.com>` |
+| `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | Optional: rate limiting |
+| `NEXT_PUBLIC_SENTRY_DSN` | Optional: error reports, see [SENTRY_SETUP.md](SENTRY_SETUP.md) |
 
-(Optional) Set production URL:
+## Checks
 
-```env
-NEXTAUTH_URL=https://yourdomain.com
-
+```bash
+pnpm lint
+pnpm type-check
+pnpm test:ci
+pnpm build
 ```
 
-📄 License
+## Deploying
+
+Vercel deploys `main`. A live build runs any new database migrations first, and stops if one fails. Preview builds never touch the database.
+
+## License
 
 MIT

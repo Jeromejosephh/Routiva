@@ -5,7 +5,11 @@ import { logger } from "@/lib/logger";
 export async function GET() {
   try {
     // Check database connection
-    await prisma.$queryRaw`SELECT 1`;
+    //also fails if the newest tables are missing
+    await Promise.all([
+      prisma.signInCode.findFirst({ select: { expires: true } }),
+      prisma.workoutSession.findFirst({ select: { id: true } }),
+    ]);
     
     // Check environment variables
     const requiredEnvVars = [

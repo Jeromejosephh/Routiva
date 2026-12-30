@@ -8,11 +8,12 @@ import SiteCredit from "@/components/SiteCredit";
 
 export const metadata: Metadata = {
   title: {
-    default: 'Routiva | Transform Your Routine',
+    default: 'Routiva | Free Gym Routine Tracker',
     template: 'Routiva | %s'
   },
-  description: "Transform your daily routines with Routiva - a simple, effective habit tracking app that is completely FREE. Build consistent habits, track your progress, and achieve your goals with beautiful analytics and insights.",
-  keywords: ["habit tracker", "productivity", "goals", "routine", "daily habits", "self improvement", "progress tracking"],
+  description:
+    "Log your gym workouts as fast as typing them in Notes. Your last weights are already filled in, and you can see when to add more. Free, no ads.",
+  keywords: ["gym tracker", "workout log", "gym routine", "workout tracker", "strength training", "progressive overload"],
   authors: [{ name: "Routiva Team" }],
   creator: "Routiva Team",
   publisher: "Routiva",
@@ -28,15 +29,16 @@ export const metadata: Metadata = {
     type: 'website',
     locale: 'en_US',
     url: 'https://routiva.app',
-    title: 'Routiva - Simple Habit Tracking App',
-    description: 'Transform your daily routines with Routiva - a simple, effective habit tracking app. Build consistent habits, track your progress, and achieve your goals.',
+    title: 'Routiva - Free Gym Routine Tracker',
+    description:
+      'Log your gym workouts as fast as typing them in Notes. Your last weights are already filled in, and you can see when to add more. Free, no ads.',
     siteName: 'Routiva',
     images: [
         {
           url: '/RoutivabannerOG.jpg',
           width: 1200,
           height: 630,
-          alt: 'Routiva - Habit Tracking App',
+          alt: 'Routiva - Gym Routine Tracker',
           type: 'image/jpeg',
         }
     ],
