@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { STARTER_EXERCISES } from "@/lib/exercises";
+import { LIMITS, MAX_REPS, MAX_SETS, MAX_WEIGHT_KG } from "@/lib/limits";
 
 const id = z.string().min(1).max(40);
 const text = z.string().transform((s) => s.trim().replace(/\s+/g, " "));
@@ -11,26 +12,26 @@ export const exerciseName = text.pipe(
     .max(60, "Exercise names can be up to 60 characters")
 );
 
-const reps = z.number().int().min(1, "Reps start at 1").max(100, "Reps can be up to 100").nullable();
+const reps = z.number().int().min(1, LIMITS.repsLow).max(MAX_REPS, LIMITS.repsHigh);
 
 //what someone could already do before they had any workouts here
 const startSchema = z
   .array(
     z.object({
-      weightKg: z.number().min(0, "Weight can't be below 0").max(2000, "That weight is too high"),
-      reps: z.number().int().min(1).max(100),
+      weightKg: z.number().min(0, LIMITS.weightLow).max(MAX_WEIGHT_KG, LIMITS.weightHigh),
+      reps,
     })
   )
   .min(1)
-  .max(20);
+  .max(MAX_SETS, LIMITS.setsHigh);
 export type OneSet = z.infer<typeof startSchema>[number];
 
 const exerciseSchema = z
   .object({
     name: exerciseName,
-    targetSets: z.number().int().min(1).max(20),
-    repMin: reps,
-    repMax: reps,
+    targetSets: z.number().int().min(1, LIMITS.setsLow).max(MAX_SETS, LIMITS.setsHigh),
+    repMin: reps.nullable(),
+    repMax: reps.nullable(),
     start: startSchema.optional(),
   })
   .superRefine(({ name, repMin, repMax }, ctx) => {

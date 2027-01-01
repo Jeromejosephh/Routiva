@@ -16,6 +16,7 @@ import RestTimer, { useRest } from "@/components/RestTimer";
 import { ACTION_BAR, BUTTON, CARD, FIELD, LINK, ON, PRIMARY } from "@/components/styles";
 import { useWorkoutSaving } from "@/components/useWorkoutSaving";
 import WorkoutSummary from "@/components/WorkoutSummary";
+import { MAX_REPS, MAX_SETS, MAX_WEIGHT_KG } from "@/lib/limits";
 import { hasSignal } from "@/lib/offline";
 import { repsText } from "@/lib/routine";
 import { addBests, summarise, type Best } from "@/lib/summary";
@@ -192,7 +193,7 @@ export default function WorkoutScreen({
             const sets = entries.filter((e) => same(e.name, name)).flatMap((e) => e.sets);
             //what they can do now, with a little room to work up to
             const repMin = Math.min(98, ...sets.map((set) => set.reps));
-            return { name, targetSets: Math.min(20, sets.length), repMin, repMax: repMin + 2 };
+            return { name, targetSets: Math.min(MAX_SETS, sets.length), repMin, repMax: repMin + 2 };
           }),
         },
       ],
@@ -298,7 +299,7 @@ export default function WorkoutScreen({
             const heavier = sets.map((set) => ({
               //more weight starts again from the bottom of the range
               reps: Math.min(set.reps, repMin ?? set.reps),
-              weightKg: toKg(fromKg(set.weightKg, unit) + step, unit),
+              weightKg: Math.min(toKg(fromKg(set.weightKg, unit) + step, unit), MAX_WEIGHT_KG),
             }));
             const moreReps = withMoreReps(
               sets,
@@ -408,7 +409,7 @@ export default function WorkoutScreen({
                       label="Sets"
                       value={sets.length}
                       min={1}
-                      max={50}
+                      max={MAX_SETS}
                       onChange={(count) => setSets(resize(sets, count))}
                     />
                     {differ || setBySet ? (
@@ -420,7 +421,7 @@ export default function WorkoutScreen({
                               label={`Set ${i + 1} ${weightLabel.toLowerCase()}`}
                               value={fromKg(set.weightKg, unit)}
                               min={0}
-                              max={2000}
+                              max={fromKg(MAX_WEIGHT_KG, unit)}
                               decimals
                               onChange={(value) => setOne(i, { weightKg: toKg(value, unit) })}
                             />
@@ -431,7 +432,7 @@ export default function WorkoutScreen({
                               label={`Set ${i + 1} reps`}
                               value={set.reps}
                               min={1}
-                              max={999}
+                              max={MAX_REPS}
                               onChange={(reps) => setOne(i, { reps })}
                             />
                             <span className="text-muted" aria-hidden>
@@ -447,7 +448,7 @@ export default function WorkoutScreen({
                           value={fromKg(sets[0].weightKg, unit)}
                           step={step}
                           min={0}
-                          max={2000}
+                          max={fromKg(MAX_WEIGHT_KG, unit)}
                           decimals
                           onChange={(value) => setAll({ weightKg: toKg(value, unit) })}
                         />
@@ -455,7 +456,7 @@ export default function WorkoutScreen({
                           label="Reps in each set"
                           value={sets[0].reps}
                           min={1}
-                          max={999}
+                          max={MAX_REPS}
                           onChange={(reps) => setAll({ reps })}
                         />
                       </>

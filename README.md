@@ -68,7 +68,7 @@ The app runs at http://localhost:3000.
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Optional: sign in with Google. Without them there's no Google button |
 | `REPORT_EMAIL` | Optional: where reported usernames are sent. Without it there's no report button |
 | `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | Optional: rate limiting |
-| `NEXT_PUBLIC_SENTRY_DSN` | Optional: error reports, see [SENTRY_SETUP.md](SENTRY_SETUP.md) |
+| `NEXT_PUBLIC_SENTRY_DSN` | Optional: error reports, see [SENTRY_SETUP.md](docs/SENTRY_SETUP.md) |
 
 ## Checks
 

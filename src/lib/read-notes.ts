@@ -1,4 +1,5 @@
 import { nameFinder } from "@/lib/exercise-names";
+import { MAX_WEIGHT_KG } from "@/lib/limits";
 import { DEFAULT_REPS, emptyDay, type OneSet, type RoutineDay, type RoutineExercise } from "@/lib/routine";
 import { toKg, type WeightUnit } from "@/lib/workout";
 
@@ -321,7 +322,7 @@ const clamp = (value: number, most: number) => Math.min(Math.max(Math.round(valu
 
 function toExercise(name: string, item: Item, goal: Day["goal"], notesUnit: WeightUnit): RoutineExercise {
   const inKg = (weight: number | null | undefined) =>
-    Math.min(toKg(weight ?? item.weight ?? 0, item.unit ?? notesUnit), 2000);
+    Math.min(toKg(weight ?? item.weight ?? 0, item.unit ?? notesUnit), MAX_WEIGHT_KG);
   const each = item.each?.slice(0, 20);
   const low = each ? Math.min(...each.map((set) => set.reps)) : item.low;
   const high = each ? Math.max(...each.map((set) => set.reps)) : item.high;

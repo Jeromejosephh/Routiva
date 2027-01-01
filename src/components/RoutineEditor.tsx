@@ -9,6 +9,7 @@ import Expand from "@/components/Expand";
 import ExercisePicker from "@/components/ExercisePicker";
 import NumberStepper from "@/components/NumberStepper";
 import { ACTION_BAR, BUTTON, CARD, FIELD, LINK, ON, PRIMARY } from "@/components/styles";
+import { MAX_REPS, MAX_SETS, MAX_WEIGHT_KG } from "@/lib/limits";
 import {
   DEFAULT_REPS,
   emptyDay,
@@ -272,7 +273,7 @@ function DayEditor({
                       label="Sets"
                       value={exercise.targetSets}
                       min={1}
-                      max={20}
+                      max={MAX_SETS}
                       onChange={(targetSets) => updateRow(index, { targetSets })}
                     />
                     {startUnit && (
@@ -280,7 +281,7 @@ function DayEditor({
                         label={`Starting weight (${startUnit})`}
                         value={fromKg(Math.max(0, ...(exercise.start ?? []).map((set) => set.weightKg)), startUnit)}
                         min={0}
-                        max={fromKg(2000, startUnit)}
+                        max={fromKg(MAX_WEIGHT_KG, startUnit)}
                         step={stepFor(2.5, startUnit)}
                         decimals
                         onChange={(weight) =>
@@ -465,14 +466,14 @@ function RepRange({
         label="Lowest reps"
         value={repMin}
         min={1}
-        max={100}
+        max={MAX_REPS}
         onChange={(low) => onChange({ repMin: low, repMax: Math.max(low, repMax) })}
       />
       <NumberStepper
         label="Highest reps"
         value={repMax}
         min={repMin}
-        max={100}
+        max={MAX_REPS}
         onChange={(high) => onChange({ repMin, repMax: high })}
       />
       <div className="flex items-center justify-between gap-4 text-sm">

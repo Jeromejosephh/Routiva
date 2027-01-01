@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { LIMITS, MAX_REPS, MAX_SETS, MAX_WEIGHT_KG } from "@/lib/limits";
 import { toLocalDate } from "@/lib/local-date";
 import { exerciseName, type OneSet, type RoutineExercise } from "@/lib/routine";
 
@@ -12,21 +13,36 @@ export const WEIGHT_STEPS = [1, 1.25, 2.5, 5] as const;
 const KG_PER_LB = 0.45359237;
 const RESUME_WITHIN_MS = 6 * 60 * 60 * 1000;
 
-const lineSchema = z.object({
-  name: exerciseName,
-  weightKg: z.number().min(0, "Weight can't be below 0").max(2000, "That weight is too high"),
-  sets: z.number().int().min(1).max(50),
-  reps: z.number().int().min(1).max(999),
-  done: z.boolean(),
-});
+const lineSchema = z
+  .object({
+    name: exerciseName,
+    weightKg: z.number(),
+    sets: z.number().int(),
+    reps: z.number().int(),
+    done: z.boolean(),
+  })
+  .superRefine(({ name, weightKg, sets, reps }, ctx) => {
+    //names the exercise, as a whole workout saves at once
+    const wrong = (limit: string) =>
+      ctx.addIssue({
+        code: "custom",
+        message: `${name}: ${limit[0].toLowerCase()}${limit.slice(1)}`,
+      });
+    if (weightKg < 0) wrong(LIMITS.weightLow);
+    if (weightKg > MAX_WEIGHT_KG) wrong(LIMITS.weightHigh);
+    if (sets < 1) wrong(LIMITS.setsLow);
+    if (sets > MAX_SETS) wrong(LIMITS.setsHigh);
+    if (reps < 1) wrong(LIMITS.repsLow);
+    if (reps > MAX_REPS) wrong(LIMITS.repsHigh);
+  });
 
 //what the routine asked for, kept with the workout so a later edit to the routine can be spotted
 export const planSchema = z
   .array(
     z.object({
       name: z.string().max(60),
-      sets: z.number().int().min(1).max(50),
-      reps: z.number().int().min(1).max(999),
+      sets: z.number().int().min(1).max(MAX_SETS),
+      reps: z.number().int().min(1).max(MAX_REPS),
     })
   )
   .max(30);
@@ -43,7 +59,14 @@ export const workoutSchema = z.object({
   startedAt: z.iso.datetime().optional(),
   finishedAt: z.iso.datetime().optional(),
   plan: planSchema.nullable().default(null),
-  lines: z.array(lineSchema).max(100, "A workout can have up to 100 lines"),
+  lines: z
+    .array(lineSchema)
+    .max(100, "A workout can have up to 100 lines")
+    .superRefine((lines, ctx) => {
+      //sets that differ are saved as separate lines
+      const entry = toEntries(lines).find(({ sets }) => sets.length > MAX_SETS);
+      if (entry) ctx.addIssue({ code: "custom", message: `${entry.name}: sets can be up to ${MAX_SETS}` });
+    }),
 });
 
 export type Workout = z.infer<typeof workoutSchema>;
@@ -355,7 +378,16 @@ export function buildWorkout(
 function doneSets(workout: PastWorkout): Record<string, WorkoutSet[]> {
   const byName: Record<string, WorkoutSet[]> = {};
   for (const { name, weightKg, sets, reps, done } of workout.lines) {
-    if (done) (byName[name.toLowerCase()] ??= []).push({ weightKg, sets, reps });
+    if (!done) continue;
+    const list = (byName[name.toLowerCase()] ??= []);
+    //numbers saved before there were limits would stop the next workout from saving
+    const room = MAX_SETS - list.reduce((total, line) => total + line.sets, 0);
+    if (room < 1) continue;
+    list.push({
+      weightKg: Math.min(weightKg, MAX_WEIGHT_KG),
+      sets: Math.min(sets, room),
+      reps: Math.min(reps, MAX_REPS),
+    });
   }
   return byName;
 }

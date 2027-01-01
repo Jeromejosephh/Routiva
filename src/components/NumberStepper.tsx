@@ -3,6 +3,8 @@
 import { useState } from "react";
 import { Minus, Plus } from "lucide-react";
 import { BUTTON } from "@/components/styles";
+import { rangeMessage } from "@/lib/limits";
+import { toast } from "@/lib/toast";
 
 type NumberProps = {
   label: string;
@@ -30,7 +32,11 @@ export function NumberBox({ label, value, min, max, decimals = false, onChange }
         setTyping(text);
         if (/\d/.test(text)) onChange(clamp(Number(text), min, max));
       }}
-      onBlur={() => setTyping(null)}
+      onBlur={() => {
+        const problem = typing && /\d/.test(typing) && rangeMessage(label, Number(typing), min, max);
+        if (problem) toast(problem);
+        setTyping(null);
+      }}
     />
   );
 }

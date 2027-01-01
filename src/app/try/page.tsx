@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import Logo from "@/components/Logo";
 import { LINK } from "@/components/styles";
+import Toaster from "@/components/Toaster";
 import TryWorkout from "@/components/TryWorkout";
 
 export const metadata: Metadata = {
@@ -25,6 +26,7 @@ export default function TryPage() {
         <h1 className="sr-only">Log a workout</h1>
         <TryWorkout />
       </main>
+      <Toaster />
     </>
   );
 }
